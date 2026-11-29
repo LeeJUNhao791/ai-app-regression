@@ -1,0 +1,159 @@
+name: Published preview install acceptance
+
+on:
+  pull_request:
+    paths: ['.github/workflows/preview-install.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Source ZIPs on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install and exercise the immutable published source previews
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, shutil, subprocess, sys, time, urllib.request, zipfile
+
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'preview-install'
+          root.mkdir()
+          evidence = root / 'evidence'
+          evidence.mkdir()
+          results = []
+
+          def run(args, cwd, name, expected=0, env=None):
+              entry = {'name': name, 'command': args, 'cwd': str(cwd), 'status': 'started',
+                       'exit_code': None, 'expected_exit_code': expected}
+              results.append(entry)
+              (evidence / 'commands.json').write_text(json.dumps(results, indent=2), encoding='utf-8')
+              try:
+                  with (evidence / (name + '.log')).open('w', encoding='utf-8') as log:
+                      result = subprocess.run(args, cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT,
+                                              text=True, timeout=300)
+                  entry.update(status='completed', exit_code=result.returncode)
+              except subprocess.TimeoutExpired:
+                  entry['status'] = 'timeout'
+                  raise
+              except OSError:
+                  entry['status'] = 'spawn_error'
+                  raise
+              finally:
+                  (evidence / 'commands.json').write_text(json.dumps(results, indent=2), encoding='utf-8')
+              print(name, result.returncode, flush=True)
+              assert result.returncode == expected, (name, (evidence / (name + '.log')).read_text())
+
+          assets = [
+              ('ai-app-regression', 'v0.3.0-preview.1', 'tracefreeze-source-5480e19ff4e9.zip',
+               '4efcc6d94a015c02764fc394e3ef063f36b3b047e508a97e17ee3d8e04d86cc4'),
+              ('android-mcp-inspector', 'v0.2.0-preview.1', 'pageguard-source-v0.2.0-preview.1.zip',
+               '7e100bbcb2b7b2faea3dcce6c96a94a2699bdf1fa85c0714704d4696f3312ee6'),
+          ]
+          hashes = []
+          for repo, tag, filename, expected in assets:
+              url = f'https://github.com/LeeJUNhao791/{repo}/releases/download/{tag}/{filename}'
+              archive = root / filename
+              urllib.request.urlretrieve(url, archive)
+              actual = hashlib.sha256(archive.read_bytes()).hexdigest()
+              hashes.append({'url': url, 'sha256': actual, 'expected_sha256': expected})
+              (evidence / 'assets.json').write_text(json.dumps(hashes, indent=2), encoding='utf-8')
+              assert actual == expected, filename
+              with zipfile.ZipFile(archive) as source:
+                  source.extractall(root)
+
+          tf = root / 'tracefreeze'
+          pg = root / 'pageguard-preview-v0.2.0-preview.1'
+          manifest = json.loads((pg / 'bundle-manifest.json').read_text(encoding='utf-8'))
+          for name, digest in manifest['files'].items():
+              assert hashlib.sha256((pg / name).read_bytes()).hexdigest() == digest, name
+          (evidence / 'pageguard-manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
+          npm = shutil.which('npm.cmd' if os.name == 'nt' else 'npm')
+          npx = shutil.which('npx.cmd' if os.name == 'nt' else 'npx')
+          run([npm, 'ci', '--no-audit', '--no-fund'], tf, 'tracefreeze-install')
+          browser = [npx, 'playwright', 'install', 'chromium', '--only-shell']
+          if sys.platform == 'linux':
+              browser.append('--with-deps')
+          run(browser, tf, 'tracefreeze-browser-install')
+
+          def sample(script, action):
+              with (evidence / (action + '-server.log')).open('w', encoding='utf-8') as log:
+                  server = subprocess.Popen(['node', script], cwd=tf, stdout=log, stderr=subprocess.STDOUT)
+                  try:
+                      for _ in range(100):
+                          try:
+                              urllib.request.urlopen('http://127.0.0.1:8091/reserve', timeout=1).close()
+                              break
+                          except OSError:
+                              assert server.poll() is None, 'Sample API exited before becoming ready'
+                              time.sleep(0.1)
+                      else:
+                          raise AssertionError('Sample API did not become ready')
+                      for mode in (['freeze', 'replay'] if action == 'positive' else ['wrong-business']):
+                          contract = 'examples/library/tracefreeze.json' if mode == 'freeze' else 'artifacts/freeze/contract.json'
+                          run(['node', 'workflow/tracefreeze.mjs', 'freeze' if mode == 'freeze' else 'replay',
+                               '--contract', contract, '--base-url', 'http://127.0.0.1:8091',
+                               '--output', 'artifacts/' + mode], tf, 'tracefreeze-' + mode,
+                              expected=1 if mode == 'wrong-business' else 0)
+                  finally:
+                      server.terminate()
+                      server.wait(timeout=15)
+
+          sample('examples/library/backend.mjs', 'positive')
+          freeze = json.loads((tf / 'artifacts/freeze/report.json').read_text(encoding='utf-8'))
+          replay = json.loads((tf / 'artifacts/replay/report.json').read_text(encoding='utf-8'))
+          assert freeze['ticketId'] != replay['ticketId']
+          for report in [freeze, replay]:
+              assert report['status'] == 'passed' and report['modelCalls'] == 0
+              assert report['android'] == 'not tested'
+          fault = tf / 'artifacts/fault-library'
+          shutil.copytree(tf / 'examples/library', fault)
+          backend = fault / 'backend.mjs'
+          original = backend.read_text(encoding='utf-8')
+          assert "branchCode: 'branch-2'" in original
+          backend.write_text(original.replace("branchCode: 'branch-2'", "branchCode: 'branch-3'"), encoding='utf-8')
+          sample('artifacts/fault-library/backend.mjs', 'negative')
+          bad = json.loads((tf / 'artifacts/wrong-business/report.json').read_text(encoding='utf-8'))
+          assert bad['status'] == 'failed'
+          assert any(step['name'] == 'API lookup and assertions' and step['status'] == 'failed' for step in bad['steps'])
+          run([npm, 'test'], tf, 'tracefreeze-unit-tests')
+          run(['node', '--test', 'tests/tracefreeze-browser.mjs'], tf, 'tracefreeze-browser-tests',
+              env={**os.environ, 'TRACEFREEZE_EVIDENCE_ROOT': str(evidence / 'tracefreeze-regression')})
+          shutil.copytree(tf / 'artifacts', evidence / 'tracefreeze')
+
+          venv = root / 'pageguard-venv'
+          run([sys.executable, '-m', 'venv', str(venv)], pg, 'pageguard-venv')
+          python = str(venv / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python'))
+          run([python, '-m', 'pip', 'install', '-r', 'android-mcp-inspector/requirements-portable.txt'], pg, 'pageguard-install')
+          run([python, '-m', 'pip', 'check'], pg, 'pageguard-pip-check')
+          run([python, '-m', 'pip', 'freeze', '--all'], pg, 'pageguard-pip-freeze')
+          fixtures = root / 'synthetic-projects'
+          run([python, '-B', 'android-mcp-inspector/examples/make_project_trial.py', str(fixtures)], pg, 'pageguard-fixtures')
+          run([python, '-I', '-B', 'android-sdk-toolkit/skills/android-project-check/scripts/check_project.py',
+               str(fixtures / 'pass'), '--source-file', 'pages.cpp', '--output-dir', str(evidence / 'synthetic-pass')],
+              pg, 'pageguard-sample-cli')
+          environment = {**os.environ, 'ANDROID_SDK_TOOLKIT_ROOT': str(pg / 'android-sdk-toolkit')}
+          inspector = pg / 'android-mcp-inspector'
+          run([python, '-B', '-m', 'unittest', 'discover', '-s', 'tests', '-v'], inspector, 'pageguard-tests', env=environment)
+          run([python, '-B', '-m', 'unittest', 'discover', '-s', 'vendor/apk-page-size-check/tests', '-v'],
+              inspector, 'pageguard-vendor-tests', env=environment)
+          (evidence / 'result.json').write_text(json.dumps({'status': 'passed', 'platform': sys.platform,
+              'python': sys.version, 'manifest_files': len(manifest['files']), 'devices': 'not tested'}), encoding='utf-8')
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: preview-install-${{ matrix.os }}
+          path: ${{ runner.temp }}/preview-install/evidence/
+          if-no-files-found: error
