@@ -16,7 +16,7 @@ Chromium submits a library reservation to a local sample app. An independent API
 lookup uses the displayed receipt number to verify the reservation status, branch,
 and space type. [Run the library reservation example](docs/getting-started.md#library-reservation-example).
 
-Freeze and replay that explicit Web/API flow with a versioned contract, fresh receipt IDs, and no model calls in the bundled sample. [TraceFreeze v1 prototype](docs/tracefreeze.md). Android is not tested in this mode.
+TraceFreeze freezes and replays two explicit Web/API flows: library reservations (contract v1) and equipment returns (contract v2), with fresh receipt IDs and no model calls in either bundled sample. [Contracts and equipment-return commands](docs/tracefreeze.md). Android is not tested in this mode.
 
 **Start without model keys:** [install TraceFreeze from a source ZIP, freeze/replay, and reproduce a wrong business result](docs/tracefreeze-portable.md). Requires Node.js 22+ and Playwright Chromium; no Python, Docker or device.
 

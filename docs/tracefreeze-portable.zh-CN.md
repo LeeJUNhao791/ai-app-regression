@@ -2,7 +2,7 @@
 
 [English](tracefreeze-portable.md) · [契约和限制](tracefreeze.md)
 
-这份源码预览包直接使用已有命令。Chromium 向内置的确定性图书馆 API 提交真实预约，冻结和回放会生成不同的回执 ID。无需模型密钥、Python、Docker、Android SDK 或设备。本模式 Android 未测，也不包含自主探索和自动修复。
+当前源码通过同一套命令支持两条明确流程：图书馆预约（契约 v1）和设备归还（契约 v2）。Chromium 向内置的确定性业务 API 真实提交，冻结和回放会生成不同的回执 ID。无需模型密钥、Python、Docker、Android SDK 或设备。本模式 Android 未测，不包含通用录制、AI 探索、AI 效果测量或自动修复。之前已发布的源码预览包只有预约流程；设备归还需要包含 `examples/equipment-return/tracefreeze.json` 的当前源码。本次修改不发布新版本。
 
 ## 安装
 
@@ -74,8 +74,46 @@ $bad.steps | Where-Object status -eq failed | Select-Object name, summary
 
 ```powershell
 $env:TRACEFREEZE_EVIDENCE_ROOT = 'artifacts/regression'
-node --test tests/tracefreeze-browser.mjs
+node --test tests/tracefreeze-browser.mjs tests/tracefreeze-equipment-browser.mjs
 ```
+
+## 第二条流程：设备归还（契约 v2）
+
+在当前源码根目录，终端 1 执行 `node examples/equipment-return/backend.mjs`，地址为 `http://127.0.0.1:8092/return-equipment`。终端 2 执行：
+
+```powershell
+node workflow/tracefreeze.mjs freeze --contract examples/equipment-return/tracefreeze.json --base-url http://127.0.0.1:8092 --output artifacts/return-freeze
+if ($LASTEXITCODE -ne 0) { throw 'Equipment freeze failed' }
+node workflow/tracefreeze.mjs replay --contract artifacts/return-freeze/contract.json --base-url http://127.0.0.1:8092 --output artifacts/return-replay
+if ($LASTEXITCODE -ne 0) { throw 'Equipment replay failed' }
+$first = Get-Content artifacts/return-freeze/report.json -Raw | ConvertFrom-Json
+$next = Get-Content artifacts/return-replay/report.json -Raw | ConvertFrom-Json
+if ($first.ticketId -eq $next.ticketId) { throw 'Expected a new return ID' }
+$first, $next | Select-Object status, ticketId, modelCalls, android
+```
+
+V2 只允许 `/return-equipment`、`/v2/returns`、`/v2/return-receipts/{id}`，方法依次为 GET、POST、GET。请求字段 `returnNote` 对应响应 `returnReceipt.note`；ID、状态分别对应 `returnReceipt.code`、`returnReceipt.status`；沿用的 `device`、`category` 字段分别映射为 `inspection.depot`、`inspection.condition`。预期状态、仓库、处理类别依次为 `accepted`、`depot-4`、`reusable`。页面、创建响应、独立查询的 ID 必须一致，回放会产生新 ID。固定业务标签来自确定性示例规则，不是 AI 提取。
+
+验证真实错误业务结果：停止终端 1 的 API，在终端 2 只复制设备归还示例：
+
+```powershell
+if (Test-Path artifacts/fault-return) { throw 'Use a new fault-return directory' }
+Copy-Item examples/equipment-return artifacts/fault-return -Recurse
+$backend = Get-Content artifacts/fault-return/backend.mjs -Raw
+if (-not $backend.Contains("depot: 'depot-4'")) { throw 'Unexpected sample source' }
+$backend.Replace("depot: 'depot-4'", "depot: 'depot-5'") | Set-Content artifacts/fault-return/backend.mjs -Encoding utf8
+```
+
+终端 1 执行 `node artifacts/fault-return/backend.mjs`。终端 2 用原冻结契约回放：
+
+```powershell
+node workflow/tracefreeze.mjs replay --contract artifacts/return-freeze/contract.json --base-url http://127.0.0.1:8092 --output artifacts/return-wrong-business
+if ($LASTEXITCODE -ne 1) { throw 'Expected wrong depot to fail' }
+$bad = Get-Content artifacts/return-wrong-business/report.json -Raw | ConvertFrom-Json
+$bad.steps | Where-Object status -eq failed | Select-Object name, summary
+```
+
+副本 API 实际创建并存储新的 `depot-5` 归还记录，创建与查询一致，但原契约仍要求 `depot-4`，因此 `API lookup and assertions` 以 `Lookup did not have the expected labels` 失败。新输出目录保留报告和截图。最后按 Ctrl+C 停止副本 API。失败的冻结同样退出 1，并且不会保存 `contract.json`。
 
 ## 构建并核验源码 ZIP
 
@@ -94,6 +132,8 @@ $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 ```
 
 文件名用提交版本标识预览包，不创建正式发布或标签。保留锁文件和 `LICENSE`。已跟踪的源码中包含原有 Android 源码和 Gradle wrapper，但 TraceFreeze 命令不会编译或运行 Android。ZIP 不包含未跟踪文件、`.git`、依赖安装目录、报告、凭据和本地配置，因为这些内容没有纳入版本控制。打包前核对 Git 跟踪文件列表，不要把密钥或生成结果加入 Git。
+
+当前双流程源码包的文件列表应包含 `examples/equipment-return/backend.mjs`、`examples/equipment-return/return.html`、`examples/equipment-return/tracefreeze.json`、`tests/tracefreeze-equipment-browser.mjs`。这些文件提交后，前述 `git archive` 会自动纳入；没有另一份打包白名单。
 
 收到预览包后，先用单独提供的 `SHA256SUMS.txt` 核对摘要，再解压（摘要能检测文件不一致，不能证明发布者身份）：
 

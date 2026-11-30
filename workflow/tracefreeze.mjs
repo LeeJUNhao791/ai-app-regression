@@ -24,22 +24,27 @@ const passed = (summary, evidence = []) => run.steps.push({ name: stage, status:
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 function keys(value, fields) {
   assert.ok(object(value) && Object.keys(value).length === fields.length &&
-    fields.every((key) => Object.hasOwn(value, key)), 'Contract fields must match the v1 schema.');
+    fields.every((key) => Object.hasOwn(value, key)), 'Contract fields must match the schema.');
 }
 const identifier = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]+$/.test(value);
+const routes = new Map([
+  [1, { name: 'library', page: '/reserve', create: '/v1/reservations', lookup: '/v1/receipts/{id}' }],
+  [2, { name: 'equipment-return', page: '/return-equipment', create: '/v2/returns', lookup: '/v2/return-receipts/{id}' }],
+]);
 
 try {
   const contract = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(resolve(values.contract))));
   keys(contract, ['version', 'page_path', 'web', 'backend', 'text', 'expected']);
-  assert.equal(contract.version, 1, 'Unsupported contract version.');
-  // v1 freezes only the explicit library flow; expanding routes requires a new reviewed contract version.
-  assert.equal(contract.page_path, '/reserve', 'Contract page_path must be /reserve.');
+  const routesForVersion = routes.get(contract.version);
+  assert.ok(routesForVersion, 'Unsupported contract version.');
+  // Each version permits only its reviewed business flow, never arbitrary routes.
+  assert.equal(contract.page_path, routesForVersion.page, `Contract page_path must be ${routesForVersion.page}.`);
   keys(contract.web, ['input_selector', 'submit_selector', 'ticket_id_selector']);
   assert.ok(Object.values(contract.web).every((v) => typeof v === 'string' && v.trim() && v.length <= 256),
     'Contract Web selectors must be non-empty strings of at most 256 characters.');
   keys(contract.backend, ['create_path', 'lookup_path', 'request_text_field', 'completed_status', 'response']);
-  assert.equal(contract.backend.create_path, '/v1/reservations', 'Contract create_path must be /v1/reservations.');
-  assert.equal(contract.backend.lookup_path, '/v1/receipts/{id}', 'Contract lookup_path must be /v1/receipts/{id}.');
+  assert.equal(contract.backend.create_path, routesForVersion.create, `Contract create_path must be ${routesForVersion.create}.`);
+  assert.equal(contract.backend.lookup_path, routesForVersion.lookup, `Contract lookup_path must be ${routesForVersion.lookup}.`);
   keys(contract.backend.response, ['id', 'text', 'status', 'device', 'category']);
   assert.ok(Object.values(contract.backend.response).every((v) => typeof v === 'string' &&
     v.split('.').every((p) => identifier(p) && !['__proto__', 'prototype', 'constructor'].includes(p))),
@@ -53,11 +58,11 @@ try {
   const base = new URL(values['base-url']);
   assert.ok(base.protocol === 'http:' && base.hostname === '127.0.0.1' && base.port &&
     base.pathname === '/' && !base.search && !base.hash && !base.username && !base.password,
-  'TraceFreeze v1 requires an explicit http://127.0.0.1:PORT origin without credentials, path, query or fragment.');
+  `TraceFreeze v${contract.version} requires an explicit http://127.0.0.1:PORT origin without credentials, path, query or fragment.`);
   const profile = { device_id_pattern: '[A-Za-z0-9_-]+', categories: [contract.expected.category] };
   const client = externalBackend(base.origin, contract.backend, profile);
   const pageUrl = base.origin + contract.page_path;
-  passed(`Validated v1 library Web/API contract for ${mode} before sending requests.`);
+  passed(`Validated v${contract.version} ${routesForVersion.name} Web/API contract for ${mode} before sending requests.`);
 
   stage = 'Web create and bind';
   const networkPolicy = async (context) => {
