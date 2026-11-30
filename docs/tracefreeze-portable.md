@@ -2,7 +2,7 @@
 
 [简体中文](tracefreeze-portable.zh-CN.md) · [Contract and limits](tracefreeze.md)
 
-The current source supports two explicit flows with the same CLI: library reservations (contract v1) and equipment returns (contract v2). Chromium submits to a real deterministic business API; freeze and replay create different receipt IDs. No model key, Python, Docker, Android SDK or device is needed. Android is not tested. There is no general recording, AI exploration, AI quality measurement or repair. The earlier published source preview contains only the library flow; equipment returns require current source containing `examples/equipment-return/tracefreeze.json`. This change does not publish a new release.
+The current source supports library reservations (contract v1), equipment returns (contract v2), and user-configured local routes and field maps (contract v3), through the same CLI. Chromium submits to a real business API; freeze and replay create different IDs. The two bundled examples are deterministic. No model key, Python, Docker, Android SDK or device is needed. Android is not tested. There is no general recording, AI exploration, AI quality measurement or repair. The earlier published source preview contains only the library flow; v2 and v3 require current source. This change does not update that preview or publish a new release.
 
 ## Install
 
@@ -74,7 +74,7 @@ The broader existing regression suite also checks corrupted lookup responses and
 
 ```powershell
 $env:TRACEFREEZE_EVIDENCE_ROOT = 'artifacts/regression'
-node --test tests/tracefreeze-browser.mjs tests/tracefreeze-equipment-browser.mjs
+node --test tests/tracefreeze-browser.mjs tests/tracefreeze-equipment-browser.mjs tests/tracefreeze-user-contract-browser.mjs
 ```
 
 ## Second flow: equipment return (contract v2)
@@ -115,6 +115,64 @@ $bad.steps | Where-Object status -eq failed | Select-Object name, summary
 
 Creation and independent lookup agree on a newly stored `depot-5` return, but the unchanged contract expects `depot-4`, so `API lookup and assertions` fails with `Lookup did not have the expected labels`. Reports and screenshot remain in the new output directory. Stop the copied API with Ctrl+C. A failed freeze also exits 1 and never writes a frozen contract.
 
+## Your own local flow (contract v3)
+
+Use current source containing `tests/tracefreeze-user-contract-browser.mjs`. You provide and start your own local, self-contained page and business API; changing to a third flow requires editing this JSON only, with no runner code change. The support routes below illustrate the schema and match a test-only fixture; they are not a bundled standalone server. Save this as `support-contract.json` in the project root and adjust paths, selectors, request/response fields, submitted text and expected values to your actual service:
+
+```json
+{
+  "version": 3,
+  "page_path": "/support/intake",
+  "web": {
+    "input_selector": "#support-message",
+    "submit_selector": "#send-request",
+    "ticket_id_selector": "#case-number"
+  },
+  "backend": {
+    "create_path": "/support/requests",
+    "lookup_path": "/support/records/{id}",
+    "request_text_field": "message",
+    "completed_status": "triaged",
+    "response": {
+      "id": "case.number",
+      "text": "case.message",
+      "status": "case.state",
+      "device": "routing.team",
+      "category": "routing.queue"
+    }
+  },
+  "text": "Please route the damaged screen request to the display support team.",
+  "expected": {
+    "status": "triaged",
+    "device": "display-team",
+    "category": "repair"
+  }
+}
+```
+
+The exact top-level fields remain `version`, `page_path`, `web`, `backend`, `text`, `expected`; unknown/missing fields fail. `device` and `category` are existing runner names mapped here to team/queue. A successful create response must contain all five mapped fields; its ID must be visible in the page, and independent lookup must return the same ID, text, status and labels. Response maps use safe dot-separated fields (no `__proto__`, `prototype`, `constructor` segments). The status must agree with `completed_status`; expected status and labels are identifiers, not arbitrary prose.
+
+Start your own service on an explicit local port, for example 8093. In another terminal, from the project root:
+
+```powershell
+node workflow/tracefreeze.mjs freeze --contract support-contract.json --base-url http://127.0.0.1:8093 --output artifacts/support-freeze
+if ($LASTEXITCODE -ne 0) { throw 'Support freeze failed' }
+node workflow/tracefreeze.mjs replay --contract artifacts/support-freeze/contract.json --base-url http://127.0.0.1:8093 --output artifacts/support-replay
+if ($LASTEXITCODE -ne 0) { throw 'Support replay failed' }
+$first = Get-Content artifacts/support-freeze/report.json -Raw | ConvertFrom-Json
+$next = Get-Content artifacts/support-replay/report.json -Raw | ConvertFrom-Json
+if ($first.ticketId -eq $next.ticketId) { throw 'Expected a new support ID' }
+$first, $next | Select-Object status, ticketId, bindings, modelCalls, android
+```
+
+Each output must be new. Only a passing freeze writes `contract.json`. Replay submits a new record; it never reuses a saved response. Leave the frozen contract unchanged and make your service store an incorrect team (for example `wrong-team`) in its next newly created record: create and lookup may agree, but the run must fail expected-label checks. Failed runs retain reports and any available screenshot.
+
+V3 paths have a strict grammar: at most 256 ASCII characters, one leading `/`, nonempty slash-separated segments containing only letters, digits, `.`, `_`, `-`, with exact `.` and `..` forbidden. Page/create may be root `/`. Lookup has exactly one whole `{id}` segment, optionally followed by more safe segments, with no other braces. Repeated slash, non-root trailing slash, percent encoding, whitespace/control characters, backslash, query, fragment, credentials and absolute URLs fail before requests. The base must be canonical `http://127.0.0.1:PORT` with a valid explicit nondefault port, optionally followed by one `/`; alternate numeric hosts, leading-zero ports, whitespace and normalized paths are refused.
+
+Only browser GET of the exact page, browser POST of the exact create endpoint, and Node GET of lookup using the new safe ID are permitted. All redirects, other HTTP destinations/methods and WebSockets are rejected; service workers are blocked. The page must inline its scripts/styles and must not fetch extra assets, APIs or lookup itself. There is no extra asset allowlist, authentication/session flow, generic recording, AI exploration/repair, or device support. `modelCalls: 0` describes the runner; it does not inspect whether your own server calls a model internally. V1/v2 retain their original fixed-route validation.
+
+The complete browser command above also runs this independent support fixture, checks missing/wrong maps and actual stored wrong results, and preserves request audits and screenshots when `TRACEFREEZE_EVIDENCE_ROOT` is set. This source validation does not update or re-accept the older published ZIP.
+
 ## Build and verify a source ZIP
 
 Maintainers can create a local preview from a committed revision without adding a build wrapper. Run from a clean Git checkout; `git archive` includes committed files only, so commit intended changes first. Choose a new output directory:
@@ -133,7 +191,7 @@ $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 
 The revision in the filename identifies this preview without making a release or tag. Retain the lockfile and `LICENSE`. Tracked source includes the existing Android source and Gradle wrapper, but the TraceFreeze commands do not build or run Android. The ZIP excludes untracked files, `.git`, installed packages, reports, credentials and local configuration because these are not tracked. Review tracked filenames before packaging; do not add secrets or generated output to Git.
 
-For a current two-flow archive, verify its file list includes `examples/equipment-return/backend.mjs`, `examples/equipment-return/return.html`, `examples/equipment-return/tracefreeze.json`, and `tests/tracefreeze-equipment-browser.mjs`. The documented `git archive` includes them once committed; there is no separate source-builder allowlist.
+For a current archive, verify its file list includes `examples/equipment-return/backend.mjs`, `examples/equipment-return/return.html`, `examples/equipment-return/tracefreeze.json`, `tests/tracefreeze-equipment-browser.mjs`, `tests/tracefreeze-user-contract-browser.mjs`, and `tests/fixtures/support-intake.mjs`. The documented `git archive` includes them once committed; there is no separate source-builder allowlist.
 
 Before extracting a received preview, compare its hash with the separately provided `SHA256SUMS.txt` (a checksum detects a mismatch, not publisher identity):
 

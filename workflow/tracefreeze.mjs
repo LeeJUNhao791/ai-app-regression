@@ -31,20 +31,37 @@ const routes = new Map([
   [1, { name: 'library', page: '/reserve', create: '/v1/reservations', lookup: '/v1/receipts/{id}' }],
   [2, { name: 'equipment-return', page: '/return-equipment', create: '/v2/returns', lookup: '/v2/return-receipts/{id}' }],
 ]);
+function localPath(value, lookup = false) {
+  if (typeof value !== 'string' || value.length > 256 || !value.startsWith('/')) return false;
+  if (value === '/') return !lookup;
+  const segments = value.slice(1).split('/');
+  return segments.every((part) => (lookup && part === '{id}') ||
+    (part.length > 0 && !/[^A-Za-z0-9._-]/.test(part) && part !== '.' && part !== '..')) &&
+    (!lookup || segments.filter((part) => part === '{id}').length === 1);
+}
 
 try {
   const contract = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(resolve(values.contract))));
   keys(contract, ['version', 'page_path', 'web', 'backend', 'text', 'expected']);
-  const routesForVersion = routes.get(contract.version);
+  const routesForVersion = routes.get(contract.version) ?? (contract.version === 3 ? { name: 'user-configured' } : undefined);
   assert.ok(routesForVersion, 'Unsupported contract version.');
-  // Each version permits only its reviewed business flow, never arbitrary routes.
-  assert.equal(contract.page_path, routesForVersion.page, `Contract page_path must be ${routesForVersion.page}.`);
+  if (contract.version === 3) {
+    assert.ok(localPath(contract.page_path), 'Contract page_path must be a safe local path of at most 256 ASCII characters.');
+  } else {
+    // Versions 1 and 2 permit only their reviewed business flows.
+    assert.equal(contract.page_path, routesForVersion.page, `Contract page_path must be ${routesForVersion.page}.`);
+  }
   keys(contract.web, ['input_selector', 'submit_selector', 'ticket_id_selector']);
   assert.ok(Object.values(contract.web).every((v) => typeof v === 'string' && v.trim() && v.length <= 256),
     'Contract Web selectors must be non-empty strings of at most 256 characters.');
   keys(contract.backend, ['create_path', 'lookup_path', 'request_text_field', 'completed_status', 'response']);
-  assert.equal(contract.backend.create_path, routesForVersion.create, `Contract create_path must be ${routesForVersion.create}.`);
-  assert.equal(contract.backend.lookup_path, routesForVersion.lookup, `Contract lookup_path must be ${routesForVersion.lookup}.`);
+  if (contract.version === 3) {
+    assert.ok(localPath(contract.backend.create_path), 'Contract create_path must be a safe local path of at most 256 ASCII characters.');
+    assert.ok(localPath(contract.backend.lookup_path, true), 'Contract lookup_path must be a safe local path of at most 256 ASCII characters with one whole {id} segment.');
+  } else {
+    assert.equal(contract.backend.create_path, routesForVersion.create, `Contract create_path must be ${routesForVersion.create}.`);
+    assert.equal(contract.backend.lookup_path, routesForVersion.lookup, `Contract lookup_path must be ${routesForVersion.lookup}.`);
+  }
   keys(contract.backend.response, ['id', 'text', 'status', 'device', 'category']);
   assert.ok(Object.values(contract.backend.response).every((v) => typeof v === 'string' &&
     v.split('.').every((p) => identifier(p) && !['__proto__', 'prototype', 'constructor'].includes(p))),
@@ -59,6 +76,8 @@ try {
   assert.ok(base.protocol === 'http:' && base.hostname === '127.0.0.1' && base.port &&
     base.pathname === '/' && !base.search && !base.hash && !base.username && !base.password,
   `TraceFreeze v${contract.version} requires an explicit http://127.0.0.1:PORT origin without credentials, path, query or fragment.`);
+  if (contract.version === 3) assert.ok(values['base-url'] === base.origin || values['base-url'] === base.origin + '/',
+    'TraceFreeze v3 requires the canonical http://127.0.0.1:PORT origin, optionally followed by one /.');
   const profile = { device_id_pattern: '[A-Za-z0-9_-]+', categories: [contract.expected.category] };
   const client = externalBackend(base.origin, contract.backend, profile);
   const pageUrl = base.origin + contract.page_path;
