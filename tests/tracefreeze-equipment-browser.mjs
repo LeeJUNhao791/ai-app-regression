@@ -153,7 +153,7 @@ test('equipment return freezes and replays live new records with bounded v2 rout
     writeFileSync(join(failed.output, 'stored-record.json'), JSON.stringify(saved, null, 2) + '\n');
   }
   for (const [name, patch] of [
-    ['version', { version: 3 }], ['v1-routes', { version: 1 }],
+    ['version', { version: 4 }], ['v1-routes', { version: 1 }],
     ['library-page', { page_path: '/reserve' }],
     ['library-create', { backend: { ...source.backend, create_path: '/v1/reservations' } }],
     ['library-lookup', { backend: { ...source.backend, lookup_path: '/v1/receipts/{id}' } }],
