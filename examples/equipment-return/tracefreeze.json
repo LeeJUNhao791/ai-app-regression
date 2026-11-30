@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "page_path": "/return-equipment",
+  "web": {
+    "input_selector": "#return-note",
+    "submit_selector": "#submit-return",
+    "ticket_id_selector": "#return-code"
+  },
+  "backend": {
+    "create_path": "/v2/returns",
+    "lookup_path": "/v2/return-receipts/{id}",
+    "request_text_field": "returnNote",
+    "completed_status": "accepted",
+    "response": {
+      "id": "returnReceipt.code",
+      "text": "returnReceipt.note",
+      "status": "returnReceipt.status",
+      "device": "inspection.depot",
+      "category": "inspection.condition"
+    }
+  },
+  "text": "Return the undamaged projector to depot 4 for reuse.",
+  "expected": {
+    "status": "accepted",
+    "device": "depot-4",
+    "category": "reusable"
+  }
+}

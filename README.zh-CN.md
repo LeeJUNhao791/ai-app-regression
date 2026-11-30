@@ -12,7 +12,7 @@
 
 在本机用 Chromium 提交图书馆场地预约。测试脚本根据页面显示的回执编号独立查询 API，核对预约状态、分馆和场地类型。[运行图书馆场地预约示例](docs/getting-started.zh-CN.md#图书馆场地预约示例)。
 
-TraceFreeze v1 可冻结并回放这条明确的 Web/API 预约契约，跨步骤绑定新的回执 ID，并输出报告。内置预约示例不调用模型；本模式 Android 未测。详见 [TraceFreeze 原型说明](docs/tracefreeze.md)。
+TraceFreeze 支持两条明确的 Web/API 流程：图书馆预约（契约 v1）和设备归还（契约 v2），跨步骤绑定新的回执 ID，并输出报告。两个内置示例均不调用模型；本模式 Android 未测。详见 [契约及设备归还命令](docs/tracefreeze.md) 和[中文操作指南](docs/tracefreeze-portable.zh-CN.md#第二条流程设备归还契约-v2)。
 
 **无需模型密钥即可开始：**[从源码 ZIP 安装 TraceFreeze、冻结回放并复现错误业务结果](docs/tracefreeze-portable.zh-CN.md)。需要 Node.js 22+ 和 Playwright Chromium，无需 Python、Docker 或设备。
 

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equipment return</title>
+<style>
+  body { max-width: 42rem; margin: 3rem auto; padding: 0 1rem; font: 1rem system-ui, sans-serif; }
+  label, textarea, button { display: block; margin-bottom: 1rem; }
+  textarea { width: 100%; box-sizing: border-box; font: inherit; }
+</style>
+<h1>Equipment return</h1>
+<form id="equipment-return">
+  <label for="return-note">Which equipment are you returning, and to which depot?</label>
+  <textarea id="return-note" rows="4" required></textarea>
+  <button id="submit-return" type="submit">Submit equipment return</button>
+</form>
+<p role="status">Return receipt <output id="return-code"></output></p>
+<script>
+  const form = document.querySelector('#equipment-return');
+  const note = document.querySelector('#return-note');
+  const receipt = document.querySelector('#return-code');
+  const submit = document.querySelector('#submit-return');
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    receipt.textContent = '';
+    try {
+      const response = await fetch('/v2/returns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ returnNote: note.value }),
+      });
+      if (!response.ok) throw new Error('Equipment return failed');
+      const result = await response.json();
+      receipt.textContent = result.returnReceipt.code;
+    } catch {
+      receipt.textContent = 'Could not submit equipment return';
+    } finally {
+      submit.disabled = false;
+    }
+  });
+</script>
+</html>
