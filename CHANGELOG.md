@@ -4,10 +4,16 @@ Dates are GitHub Release publication dates in UTC.
 
 ## Unreleased
 
+## [v0.3.0](https://github.com/LeeJUNhao791/ai-app-regression/releases/tag/v0.3.0) - 2026-12-01
+
 - Add a project-specific pull request template covering changes, model mode, and the checks actually run, including Android status. [#6](https://github.com/LeeJUNhao791/ai-app-regression/pull/6)
 - Add TraceFreeze v1 freeze/replay for the explicit loopback library `/reserve` Web/API contract. Chromium creates a fresh reservation on each run; an independent API lookup checks the bound receipt ID and expected business fields. Contract validation and request restrictions reject unsupported inputs and destinations. The bundled runner makes no model calls; Android is not tested. [#8](https://github.com/LeeJUNhao791/ai-app-regression/pull/8)
 - Document source-ZIP delivery, prerequisites, freeze/replay commands, a real wrong-business-result check, and revision/SHA-256 verification. Windows clean-extraction acceptance reuses cached npm dependencies and Chromium; fresh-machine installation and Linux preview setup have not been independently accepted. [#9](https://github.com/LeeJUNhao791/ai-app-regression/pull/9)
 - Show the original 15-second Windows TraceFreeze recording in both READMEs, with recording provenance and SHA-256. The recording demonstrates the fixed human-written reservation flow; it does not demonstrate general Playwright/CDP recording, autonomous exploration or repair, or Android device execution. [#10](https://github.com/LeeJUNhao791/ai-app-regression/pull/10)
+- Complete the TraceFreeze preview changelog entries in `CHANGELOG.md`. [#11](https://github.com/LeeJUNhao791/ai-app-regression/pull/11)
+- Add a workflow to install and exercise the published source preview ZIP archives on Windows and Ubuntu (`preview-install.yml`). [#12](https://github.com/LeeJUNhao791/ai-app-regression/pull/12)
+- Add TraceFreeze v2 freeze/replay for bounded local equipment returns (`GET /return-equipment`, `POST /v2/returns`, `GET /v2/return-receipts/{id}`), including the bundled `examples/equipment-return/` app, browser/API tests, and bilingual documentation. [#13](https://github.com/LeeJUNhao791/ai-app-regression/pull/13)
+- Add TraceFreeze v3 user-configured local Web/API routes and field maps with strict canonical `http://127.0.0.1:PORT` origin checks, ASCII path validation, single `{id}` lookup segment enforcement, request/WebSocket/service-worker blocking, a test-only support-intake fixture, browser tests, and bilingual documentation. [#14](https://github.com/LeeJUNhao791/ai-app-regression/pull/14)
 
 ## [v0.2.2](https://github.com/LeeJUNhao791/ai-app-regression/releases/tag/v0.2.2) - 2026-11-24
 
