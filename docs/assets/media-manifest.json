@@ -17,5 +17,47 @@
   "documentationBaseline": "54baff0e662ea6fd8a2a7b02f04817710e796199",
   "client": "TraceFreeze CLI with Chromium and a deterministic loopback Web/API sample",
   "scope": "Fixed human-written bundled flow; fresh receipt IDs; bundled runner modelCalls 0; Android not tested; no autonomous exploration or repair.",
-  "stdoutDisplayPolicy": "Actual command output; only the absolute local Report: path line is omitted from display, with the filter visible. Full stdout retained in local validation evidence."
+  "stdoutDisplayPolicy": "Actual command output; only the absolute local Report: path line is omitted from display, with the filter visible. Full stdout retained in local validation evidence.",
+  "v4Demo": {
+    "id": "tracefreeze-v4-demo",
+    "recordedOn": "2026-12-17",
+    "capture": "Terminal transcript rendering from actual offline CLI executions (not a screen recording); fixed 5s/slide presentation; no audio",
+    "screenRecording": false,
+    "media": {
+      "path": "tracefreeze-v4-demo.gif",
+      "bytes": 126390,
+      "sha256": "679cc6dcfc6bc351921c8c542ae40ea280630e4144682fc5348a9ee2c90ea353",
+      "durationSeconds": 15,
+      "width": 1200,
+      "height": 680,
+      "frames": 3,
+      "frameDurationsMs": [
+        5000,
+        5000,
+        5000
+      ]
+    },
+    "transcript": {
+      "path": "tracefreeze-v4-demo-transcript.txt",
+      "bytes": 3102,
+      "sha256": "4f20532e0064f8cdc311c2ac1bde61f4701786ef8d73c57266fa8a85255ce2c2"
+    },
+    "client": "TraceFreeze Contract v4 CLI (Node.js 22 built-ins only; zero npm/browser runtime deps)",
+    "scope": "Synthetic offline fixtures in examples/tracefreeze-v4/ (passing baseline vs failing 80% CSS toast overlay occlusion on button[submit] and skipped verify_work_order MCP tool call); modelCalls 0; llmTokens 0; externalNetworkCalls 0; Android not tested; no live browser or LLM session.",
+    "stdoutDisplayPolicy": "Verbatim CLI output from an isolated local copy of workflow/ and examples/tracefreeze-v4/; relative --output artifact paths ensure zero host user paths appear.",
+    "commands": [
+      {
+        "command": "node workflow/tracefreeze.mjs verify --contract examples/tracefreeze-v4/contract.json --candidate examples/tracefreeze-v4/candidate-pass.json --trace examples/tracefreeze-v4/trace-pass.jsonl --output artifacts/v4-pass",
+        "exitCode": 0
+      },
+      {
+        "command": "node workflow/tracefreeze.mjs verify --contract examples/tracefreeze-v4/contract.json --candidate examples/tracefreeze-v4/candidate-fail.json --trace examples/tracefreeze-v4/trace-fail.jsonl --output artifacts/v4-fail",
+        "exitCode": 1
+      },
+      {
+        "command": "node -e \"const fs = require('node:fs'); const r = JSON.parse(fs.readFileSync('artifacts/v4-fail/report.json', 'utf8')); const h = fs.readFileSync('artifacts/v4-fail/report.html', 'utf8'); const o = r.gates.geometry.findings[0]; console.log(JSON.stringify({ verdict: r.verdict, modelCalls: r.modelCalls, occluded: o.control, coverage: o.details.targetCoverageRatio, iou: o.details.iou, mcpTools: r.gates.mcp.observedSequence, cspScriptNone: /script-src 'none'/.test(h), scriptTags: (h.match(/<script/gi) || []).length }, null, 2))\"",
+        "exitCode": 0
+      }
+    ]
+  }
 }

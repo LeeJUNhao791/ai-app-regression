@@ -12,11 +12,24 @@
 
 在本机用 Chromium 提交图书馆场地预约。测试脚本根据页面显示的回执编号独立查询 API，核对预约状态、分馆和场地类型。[运行图书馆场地预约示例](docs/getting-started.zh-CN.md#图书馆场地预约示例)。
 
-TraceFreeze 支持图书馆预约（契约 v1）、设备归还（契约 v2），以及用户配置本地 Web/API 路径和字段映射（契约 v3），跨步骤绑定新的 ID，并输出报告。两个内置示例均不调用模型；本模式 Android 未测。详见 [契约和限制](docs/tracefreeze.md) 和[配置自己的本地流程](docs/tracefreeze-portable.zh-CN.md#自己的本地流程契约-v3)。
+TraceFreeze 支持图书馆预约（契约 v1）、设备归还（契约 v2）、用户配置本地 Web/API 路径和字段映射（契约 v3），以及 100% 离线确定性的 **无障碍树语义 Diff、2D 布局几何门禁与 MCP-VCR 工具调用轨迹对齐** 验证器（**契约 v4**，仅依赖 Node.js 22 内置模块）。所有 TraceFreeze 模式均不调用模型，且 Android 未测。详见 [契约和限制](docs/tracefreeze.md) 和[配置自己的本地流程](docs/tracefreeze-portable.zh-CN.md#自己的本地流程契约-v3)。
 
-**无需模型密钥即可开始：**[从源码 ZIP 安装 TraceFreeze、冻结回放并复现错误业务结果](docs/tracefreeze-portable.zh-CN.md)。需要 Node.js 22+ 和 Playwright Chromium，无需 Python、Docker 或设备。
+**无需模型密钥即可开始：**契约 v4 仅需 Node.js 22+ 即可离线运行（无需 Playwright、Python、Docker 或真机）；如需运行 v1–v3 浏览器契约，参见[从源码 ZIP 安装 TraceFreeze、冻结回放并复现错误业务结果](docs/tracefreeze-portable.zh-CN.md)。
 
-## TraceFreeze：15 秒演示
+## TraceFreeze 契约 v4：15 秒离线门禁演示（合成样例）
+
+![TraceFreeze 契约 v4 离线合成样例终端输出渲染：展示通过的样式与动态 ID 重构，以及失败的 80% CSS 浮层遮挡 button[submit] 和遗漏 MCP 核验工具调用](docs/assets/tracefreeze-v4-demo.gif)
+
+契约 v4 100% 离线确定性执行，零额外 npm 依赖、零 LLM 调用（`modelCalls: 0`）、零外部网络请求、无易碎像素比对，一次命令检查三道门禁：**DOM 无障碍树语义 Diff**（忽略 CSS 样式与动态 ID）、**2D 边界框布局几何门禁**（视口越界、零面积/过小控件、高 `zIndex` 浮层遮挡精确覆盖率与 IoU）以及 **MCP-VCR 工具调用轨迹对齐**（原生读取 `mcp-vcr` JSONL/JSON 录制文件，校验必选工具、顺序/先后约束、禁用工具和未处理错误）。报告自动脱敏宿主路径（`<USER_HOME>`）与常见密钥前缀，并生成无脚本 CSP 加固的 HTML 报告（`script-src 'none'`）。
+
+```sh
+node workflow/tracefreeze.mjs verify --contract examples/tracefreeze-v4/contract.json --candidate examples/tracefreeze-v4/candidate-pass.json --trace examples/tracefreeze-v4/trace-pass.jsonl --output artifacts/v4-pass
+node workflow/tracefreeze.mjs verify --contract examples/tracefreeze-v4/contract.json --candidate examples/tracefreeze-v4/candidate-fail.json --trace examples/tracefreeze-v4/trace-fail.jsonl --output artifacts/v4-fail
+```
+
+*如实说明：* 上方 15 秒 GIF 是基于内置合成样例（`examples/tracefreeze-v4/`）实际本地执行 CLI 输出渲染的终端回放图（非桌面录屏），不涉及真实浏览器、在线大模型或 Android 真机。[完整原始 CLI 输出](docs/assets/tracefreeze-v4-demo-transcript.txt) · [来源与 SHA-256](docs/assets/media-manifest.json)。
+
+## TraceFreeze v1–v3：15 秒浏览器演示
 
 ![Windows 实际录屏：TraceFreeze 冻结和回放内置 Web/API 预约，生成不同回执 ID](docs/assets/tracefreeze-demo.gif)
 

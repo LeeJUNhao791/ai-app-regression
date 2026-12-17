@@ -2,7 +2,7 @@
 
 [Install from a clean source ZIP and reproduce a failing business result](tracefreeze-portable.md) · [中文操作指南](tracefreeze-portable.zh-CN.md)
 
-TraceFreeze executes explicit local Web -> API flows: library reservations (contract v1), equipment returns (contract v2), and user-configured routes and field maps (contract v3). You review the JSON contract yourself; freeze validates it with a real Chromium submission and independent API lookup, then saves the contract. Replay performs a new submission and binds its fresh ID to the lookup. It never substitutes recorded successful responses. The two bundled examples are deterministic; this is not general recording, AI exploration or an AI quality measurement.
+TraceFreeze executes explicit local Web -> API flows — library reservations (contract v1), equipment returns (contract v2), and user-configured routes and field maps (contract v3) — plus an offline deterministic **A11y & Layout Geometry Gate + MCP-VCR Trace Alignment** verifier (**contract v4**). For v1–v3, you review the JSON contract yourself; freeze validates it with a real Chromium submission and independent API lookup, then saves the contract. Replay performs a new submission and binds its fresh ID to the lookup. It never substitutes recorded successful responses. Contract v4 runs 100% offline with Node.js 22 built-ins only (zero npm dependencies, zero browser launch, zero LLM calls, zero external network). None of these modes perform autonomous exploration, AI quality measurement, or Android device testing.
 
 Use Node.js 22+, the existing npm dependencies and installed Playwright Chromium. This mode needs no Python, Docker, model keys or model service. From the repository root, start the bundled business API in one terminal:
 
@@ -68,4 +68,54 @@ To verify the positive and injected-fault cases with an installed Chromium:
 node --test tests/tracefreeze-browser.mjs tests/tracefreeze-equipment-browser.mjs tests/tracefreeze-user-contract-browser.mjs
 ```
 
-This retains the complete v1/v2 browser suites, including mixed version routes and newly stored wrong results. V3 adds a third distinct test-only service, fresh IDs, stored wrong business results, missing/wrong response maps, unsafe IDs, DOM mismatch, redirects, forbidden exact-local HTTP/WebSocket and cross-origin requests, service-worker blocking, malformed paths and origin-normalization rejection. CI runs all three files after its existing Chromium setup and retains reports, screenshots, request audits and wrong stored records with its normal artifacts. No package is published by these commands. The earlier published source preview remains v1-only; v2 and v3 require current source, and this change does not update that preview or create a release.
+This retains the complete v1/v2 browser suites, including mixed version routes and newly stored wrong results. V3 adds a third distinct test-only service, fresh IDs, stored wrong business results, missing/wrong response maps, unsafe IDs, DOM mismatch, redirects, forbidden exact-local HTTP/WebSocket and cross-origin requests, service-worker blocking, malformed paths and origin-normalization rejection. CI runs all three files after its existing Chromium setup and retains reports, screenshots, request audits and wrong stored records with its normal artifacts. No package is published by these commands. The earlier published source preview remains v1-only; v2, v3, and v4 require current source, and this change does not update that preview or create a release.
+
+## A11y, 2D Layout Geometry, and MCP-VCR Trace Gate (contract v4)
+
+Contract v4 (`version: 4`) adds a **100% offline deterministic verifier** (`node workflow/tracefreeze.mjs verify`) using Node.js 22 built-ins only — no Playwright Chromium, no external npm dependencies, zero LLM calls (`modelCalls: 0`, `llmTokensUsed: 0`), zero external network requests (`externalNetworkCalls: 0`), and no flaky pixel diffs. Existing `freeze` and `replay` v1/v2/v3 commands remain unchanged and fully backward-compatible.
+
+Run the bundled synthetic offline fixtures from the repository root:
+
+```sh
+# Passing candidate: CSS classes and dynamic IDs changed, MCP trace aligned (exit 0)
+node workflow/tracefreeze.mjs verify \
+  --contract examples/tracefreeze-v4/contract.json \
+  --candidate examples/tracefreeze-v4/candidate-pass.json \
+  --trace examples/tracefreeze-v4/trace-pass.jsonl \
+  --output artifacts/v4-pass
+
+# Failing candidate: 80% CSS toast overlay occlusion on button[submit] + skipped verify_work_order MCP call (exit 1)
+node workflow/tracefreeze.mjs verify \
+  --contract examples/tracefreeze-v4/contract.json \
+  --candidate examples/tracefreeze-v4/candidate-fail.json \
+  --trace examples/tracefreeze-v4/trace-fail.jsonl \
+  --output artifacts/v4-fail
+```
+
+### Three Deterministic Gates
+
+1. **DOM Accessibility Tree Semantic Diff** (`diffA11yTree`):
+   - Compares frozen baseline vs candidate interactive controls (`testId`/`id`, `role`, `name`, `disabled`, `hidden`, `required`, `checked`, `pressed`).
+   - Ignores CSS styling fields (`className`, `class`, `style`, `computedStyle`) and framework-generated dynamic IDs (`:r1:`, UUIDs, random hex/numeric suffixes) so benign styling refactors produce zero false positives.
+   - Fails deterministically on missing controls (`E_A11Y_MISSING_CONTROL`), role drift (`E_A11Y_ROLE_CHANGED`), broken or empty labels (`E_A11Y_LABEL_CHANGED`), unexpected disabled/hidden regressions (`E_A11Y_DISABLED_REGRESSION`, `E_A11Y_HIDDEN_REGRESSION`), and semantic state drift (`E_A11Y_STATE_CHANGED`).
+2. **2D Bounding-Box Layout Geometry Gate** (`checkLayoutGeometry`):
+   - Checks every visible interactive control bounding box (`x`, `y`, `width`, `height`, `zIndex`) against viewport `[0, viewport.width] x [0, viewport.height]`, collapsed/zero-area or sub-minimum dimensions (`E_GEOM_COLLAPSED_BOX`, `E_GEOM_MIN_SIZE`), and out-of-bounds overflow (`E_GEOM_OUT_OF_BOUNDS`).
+   - Detects higher-`zIndex` overlay and sibling occlusion collisions (`E_GEOM_OVERLAY_OCCLUSION`) using exact 2D rectangle intersection area, `targetCoverageRatio = intersectionArea / targetArea`, and `iou = intersectionArea / unionArea`, failing when `targetCoverageRatio >= maxOcclusionRatio` (default `0.25`). Overlays with `hidden: true`, `pointerEvents: "none"`, or `zIndex <= target.zIndex` do not trigger occlusion failures.
+3. **MCP-VCR Tool-Call Trace Alignment** (`parseMcpTrace` & `checkMcpTraceContract`):
+   - Natively reads `mcp-vcr` JSONL cassettes (combined frame lines or paired raw JSON-RPC 2.0 request/response lines), `mcp-vcr` single-JSON cassettes (`{ schema_version, frames }`), `{ calls: [...] }`, and inline JSON tool-call arrays.
+   - Enforces `requiredTools` (`E_MCP_REQUIRED_TOOL_MISSING`), `orderedSequence` (`E_MCP_ORDER_VIOLATION`), explicit `before` rules (`E_MCP_BEFORE_VIOLATION`), `forbiddenTools` (`E_MCP_FORBIDDEN_TOOL`), and unhandled JSON-RPC/`isError` responses when `allowErrorResponses: false` (`E_MCP_UNHANDLED_ERROR`).
+
+### Redaction, CSP-Hardened Reports, and Exit Codes
+
+- **Redaction**: Automatically scrubs host user paths (`C:\Users\*`, `D:/Users/*`, `/Users/*`, `/home/*`) to `<USER_HOME>` and common secret prefixes (`sk-`, `ghp_`, `github_pat_`, `AKIA`, `AIza`, `xoxb-`, `glpat-`) to `<REDACTED_SECRET>` across `report.json`, `report.html`, and terminal output.
+- **Zero-Script HTML Report**: `--output NEW_DIR` writes `report.json` and a self-contained `report.html` with `Content-Security-Policy: default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src 'none'; base-uri 'none'; form-action 'none';` and full HTML entity escaping. Existing `--output` directories are refused without overwriting.
+- **Deterministic Exit Codes**: `0` = all gates passed; `1` = contract regression detected; `2` = invalid CLI usage, unreadable/malformed input, unsupported contract version, or existing `--output` directory.
+
+To verify the v4 unit and CLI test suite offline:
+
+```sh
+node --test tests/tracefreeze-v4.test.mjs
+```
+
+**Scope note:** The bundled `examples/tracefreeze-v4/` fixtures and 15-second terminal demo (`docs/assets/tracefreeze-v4-demo.gif`) use deterministic synthetic JSON snapshots and synthetic `mcp-vcr`-compatible JSONL traces. They do not launch a live browser, call an LLM, or test Android devices.
+

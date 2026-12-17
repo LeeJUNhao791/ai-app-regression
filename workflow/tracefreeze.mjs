@@ -4,9 +4,19 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { externalBackend } from './external-backend.mjs';
 import { renderReport } from './report.mjs';
-import { checkExternalWeb } from './web.mjs';
+import { runTraceFreezeV4Cli, V4_USAGE } from './tracefreeze-v4.mjs';
 
-const usage = 'node workflow/tracefreeze.mjs freeze|replay --contract FILE --base-url http://127.0.0.1:PORT --output NEW_DIR';
+const usage = 'node workflow/tracefreeze.mjs freeze|replay --contract FILE --base-url http://127.0.0.1:PORT --output NEW_DIR\n' +
+  `       ${V4_USAGE}`;
+
+if (process.argv[2] === '--help' || process.argv[2] === '-h') {
+  console.log(`Usage: ${usage}`);
+  process.exit(0);
+}
+if (process.argv[2] === 'verify') {
+  process.exit(runTraceFreezeV4Cli(process.argv.slice(3)));
+}
+
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   contract: { type: 'string' }, 'base-url': { type: 'string' }, output: { type: 'string' },
 } });
@@ -108,6 +118,7 @@ try {
       socket.close();
     });
   };
+  const { checkExternalWeb } = await import('./web.mjs');
   const { ticket, evidence } = await checkExternalWeb({ pageUrl, mapPath: contract.web,
     client, text: contract.text, outputDir: output, networkPolicy, responseTimeoutMs: 5000 });
   assert.ok(run.network.every(({ allowed }) => allowed), 'Browser attempted a forbidden network destination.');

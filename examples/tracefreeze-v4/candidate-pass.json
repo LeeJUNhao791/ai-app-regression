@@ -1,0 +1,80 @@
+{
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "nodes": [
+    {
+      "testId": "issue-input",
+      "id": "input-f9e8d7",
+      "role": "textbox",
+      "name": "Issue description",
+      "disabled": false,
+      "hidden": false,
+      "required": true,
+      "className": "form-input-v2 rounded",
+      "style": {
+        "borderColor": "#54c4b0"
+      },
+      "bbox": {
+        "x": 80,
+        "y": 160,
+        "width": 520,
+        "height": 48,
+        "zIndex": 1
+      }
+    },
+    {
+      "testId": "priority-urgent",
+      "id": "chk-f9e8d7",
+      "role": "checkbox",
+      "name": "Mark urgent",
+      "disabled": false,
+      "hidden": false,
+      "checked": false,
+      "className": "form-checkbox-v2",
+      "bbox": {
+        "x": 80,
+        "y": 224,
+        "width": 24,
+        "height": 24,
+        "zIndex": 1
+      }
+    },
+    {
+      "testId": "submit",
+      "id": "submit-f9e8d7",
+      "role": "button",
+      "name": "Submit work order",
+      "disabled": false,
+      "hidden": false,
+      "pressed": false,
+      "className": "btn-primary-v2 shadow-sm",
+      "style": {
+        "backgroundColor": "#0a5943",
+        "color": "#ffffff"
+      },
+      "bbox": {
+        "x": 80,
+        "y": 272,
+        "width": 200,
+        "height": 44,
+        "zIndex": 1
+      }
+    }
+  ],
+  "overlays": [
+    {
+      "id": "status-toast",
+      "role": "status",
+      "name": "Draft saved",
+      "bbox": {
+        "x": 920,
+        "y": 24,
+        "width": 320,
+        "height": 56,
+        "zIndex": 50
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "name": "ai-app-regression",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Run one AI-powered work order across Web, API, Linux model service and Android.",
   "license": "MIT",
@@ -8,7 +8,8 @@
   "scripts": {
     "check": "node workflow/run.mjs",
     "tracefreeze": "node workflow/tracefreeze.mjs",
-    "test": "node --test tests/*.test.mjs android/test-adapter.mjs"
+    "tracefreeze:v4": "node workflow/tracefreeze.mjs verify",
+    "test": "node --test --test-concurrency=4 tests/*.test.mjs android/test-adapter.mjs"
   },
   "devDependencies": {
     "playwright": "1.65.0"

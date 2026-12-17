@@ -16,11 +16,24 @@ Chromium submits a library reservation to a local sample app. An independent API
 lookup uses the displayed receipt number to verify the reservation status, branch,
 and space type. [Run the library reservation example](docs/getting-started.md#library-reservation-example).
 
-TraceFreeze freezes and replays library reservations (contract v1), equipment returns (contract v2), and user-configured local Web/API routes and field maps (contract v3), with fresh IDs. Neither bundled sample calls a model. [Contracts and limits](docs/tracefreeze.md) · [Configure your own local flow](docs/tracefreeze-portable.md#your-own-local-flow-contract-v3). Android is not tested in this mode.
+TraceFreeze freezes and replays library reservations (contract v1), equipment returns (contract v2), and user-configured local Web/API routes and field maps (contract v3) with fresh IDs, and adds an offline deterministic **A11y & Layout Geometry Gate + MCP-VCR Trace Alignment** verifier (**contract v4**, Node.js 22 built-ins only). None of these runners call a model. [Contracts and limits](docs/tracefreeze.md) · [Configure your own local flow](docs/tracefreeze-portable.md#your-own-local-flow-contract-v3). Android is not tested in TraceFreeze modes.
 
-**Start without model keys:** [install TraceFreeze from a source ZIP, freeze/replay, and reproduce a wrong business result](docs/tracefreeze-portable.md). Requires Node.js 22+ and Playwright Chromium; no Python, Docker or device.
+**Start without model keys:** run Contract v4 offline with Node.js 22+ alone (no Playwright, Python, Docker, or device), or [install TraceFreeze v1–v3 from a source ZIP, freeze/replay, and reproduce a wrong business result](docs/tracefreeze-portable.md).
 
-## TraceFreeze: 15-second demo
+## TraceFreeze Contract v4: 15-second offline gate demo (synthetic fixtures)
+
+![Terminal transcript rendering of actual TraceFreeze Contract v4 CLI runs on synthetic offline fixtures: passing CSS/dynamic-ID refactor vs failing 80% CSS toast overlay occlusion on button[submit] and skipped MCP verification tool call](docs/assets/tracefreeze-v4-demo.gif)
+
+Contract v4 runs 100% offline with zero npm dependencies, zero LLM calls (`modelCalls: 0`), zero external network access, and zero pixel diffs. It checks three deterministic gates in one command: **DOM Accessibility Tree Semantic Diff** (ignoring CSS styling and dynamic IDs), **2D Bounding-Box Layout Geometry** (viewport OOB, collapsed boxes, and exact higher-`zIndex` overlay occlusion coverage ratio & IoU), and **MCP-VCR Tool-Call Trace Alignment** (native `mcp-vcr` JSONL/JSON cassette parsing for required tools, ordering, forbidden tools, and unhandled errors). Reports redact host paths (`<USER_HOME>`) and secret prefixes and emit a zero-script CSP-hardened HTML report (`script-src 'none'`).
+
+```sh
+node workflow/tracefreeze.mjs verify --contract examples/tracefreeze-v4/contract.json --candidate examples/tracefreeze-v4/candidate-pass.json --trace examples/tracefreeze-v4/trace-pass.jsonl --output artifacts/v4-pass
+node workflow/tracefreeze.mjs verify --contract examples/tracefreeze-v4/contract.json --candidate examples/tracefreeze-v4/candidate-fail.json --trace examples/tracefreeze-v4/trace-fail.jsonl --output artifacts/v4-fail
+```
+
+*Honest disclosure:* This 15-second GIF is a terminal transcript rendering (not a screen recording) of actual local CLI executions against the bundled synthetic fixtures in `examples/tracefreeze-v4/` (no live browser, LLM, or Android session). [Verbatim CLI transcript](docs/assets/tracefreeze-v4-demo-transcript.txt) · [Provenance and SHA-256](docs/assets/media-manifest.json).
+
+## TraceFreeze v1–v3: 15-second browser demo
 
 ![Actual Windows capture: TraceFreeze freezes and replays the bundled Web/API reservation with different receipt IDs](docs/assets/tracefreeze-demo.gif)
 

@@ -1,0 +1,39 @@
+TraceFreeze Contract v4: actual offline synthetic fixture commands
+Presentation: terminal transcript rendering, not a screen recording.
+Scope: synthetic offline fixtures; modelCalls=0; externalNetworkCalls=0; Android not tested.
+
+$ node workflow/tracefreeze.mjs verify --contract examples/tracefreeze-v4/contract.json --candidate examples/tracefreeze-v4/candidate-pass.json --trace examples/tracefreeze-v4/trace-pass.jsonl --output artifacts/v4-pass
+[TraceFreeze v4] PASS — work-order-submit-v4-gate (findings=0, modelCalls=0, llmTokens=0, redactions=0)
+PASSED  DOM Accessibility Tree Semantic Diff - Matched 3/3 baseline interactive controls with 0 semantic regressions.
+PASSED  2D Bounding-Box Layout Geometry Gate - Verified 3 visible controls within 1280x800 viewport (max occlusion limit 25%).
+PASSED  MCP-VCR Tool-Call Trace Alignment - Verified 3 MCP tool call(s) (mcp-vcr-jsonl) against contract policy with 0 violations.
+Report: artifacts\v4-pass\report.html
+[observed exit code: 0]
+
+$ node workflow/tracefreeze.mjs verify --contract examples/tracefreeze-v4/contract.json --candidate examples/tracefreeze-v4/candidate-fail.json --trace examples/tracefreeze-v4/trace-fail.jsonl --output artifacts/v4-fail
+[TraceFreeze v4] FAIL — work-order-submit-v4-gate (findings=4, modelCalls=0, llmTokens=0, redactions=0)
+PASSED  DOM Accessibility Tree Semantic Diff - Matched 3/3 baseline interactive controls with 0 semantic regressions.
+FAILED  2D Bounding-Box Layout Geometry Gate - Detected 1 layout geometry failure(s) across 3 visible controls.
+FAILED  MCP-VCR Tool-Call Trace Alignment - Detected 3 MCP trace contract violation(s) across 2 recorded tool call(s).
+  - [E_GEOM_OVERLAY_OCCLUSION] Overlay "css-toast-overlay" (zIndex=50) occludes button[submit] (zIndex=1) by 80.0% (IoU=33.6%, limit=25.0%).
+  - [E_MCP_REQUIRED_TOOL_MISSING] Required MCP tool "verify_work_order" was not invoked in the recorded trace.
+  - [E_MCP_ORDER_VIOLATION] Ordered MCP sequence [lookup_asset -> verify_work_order -> create_work_order] was not satisfied at step "verify_work_order" (observed: [lookup_asset -> create_work_order]).
+  - [E_MCP_BEFORE_VIOLATION] MCP ordering constraint violated: "create_work_order" was called (index 1) without prior "verify_work_order".
+Report: artifacts\v4-fail\report.html
+[observed exit code: 1]
+
+$ node -e "const fs = require('node:fs'); const r = JSON.parse(fs.readFileSync('artifacts/v4-fail/report.json', 'utf8')); const h = fs.readFileSync('artifacts/v4-fail/report.html', 'utf8'); const o = r.gates.geometry.findings[0]; console.log(JSON.stringify({ verdict: r.verdict, modelCalls: r.modelCalls, occluded: o.control, coverage: o.details.targetCoverageRatio, iou: o.details.iou, mcpTools: r.gates.mcp.observedSequence, cspScriptNone: /script-src 'none'/.test(h), scriptTags: (h.match(/<script/gi) || []).length }, null, 2))"
+{
+  "verdict": "FAIL",
+  "modelCalls": 0,
+  "occluded": "button[submit]",
+  "coverage": 0.8,
+  "iou": 0.3359,
+  "mcpTools": [
+    "lookup_asset",
+    "create_work_order"
+  ],
+  "cspScriptNone": true,
+  "scriptTags": 0
+}
+[observed exit code: 0]

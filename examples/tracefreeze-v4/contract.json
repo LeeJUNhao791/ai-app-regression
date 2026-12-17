@@ -1,0 +1,107 @@
+{
+  "version": 4,
+  "name": "work-order-submit-v4-gate",
+  "description": "Synthetic offline TraceFreeze v4 contract verifying interactive a11y semantics, 2D layout occlusion geometry, and MCP-VCR tool-call alignment.",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "a11y": {
+    "ignoreDynamicIds": true,
+    "checkDisabled": true,
+    "checkHidden": true,
+    "checkRequired": true,
+    "checkChecked": true,
+    "checkPressed": true,
+    "allowExtraControls": true
+  },
+  "geometry": {
+    "minWidth": 16,
+    "minHeight": 16,
+    "maxOcclusionRatio": 0.25,
+    "requireBoundingBox": true
+  },
+  "baseline": {
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "nodes": [
+      {
+        "testId": "issue-input",
+        "id": "input-a1b2c3",
+        "role": "textbox",
+        "name": "Issue description",
+        "disabled": false,
+        "hidden": false,
+        "required": true,
+        "className": "form-input-v1",
+        "bbox": {
+          "x": 80,
+          "y": 160,
+          "width": 520,
+          "height": 48,
+          "zIndex": 1
+        }
+      },
+      {
+        "testId": "priority-urgent",
+        "id": "chk-a1b2c3",
+        "role": "checkbox",
+        "name": "Mark urgent",
+        "disabled": false,
+        "hidden": false,
+        "checked": false,
+        "className": "form-checkbox-v1",
+        "bbox": {
+          "x": 80,
+          "y": 224,
+          "width": 24,
+          "height": 24,
+          "zIndex": 1
+        }
+      },
+      {
+        "testId": "submit",
+        "id": "submit-a1b2c3",
+        "role": "button",
+        "name": "Submit work order",
+        "disabled": false,
+        "hidden": false,
+        "pressed": false,
+        "className": "btn-primary-v1",
+        "bbox": {
+          "x": 80,
+          "y": 272,
+          "width": 200,
+          "height": 44,
+          "zIndex": 1
+        }
+      }
+    ],
+    "overlays": []
+  },
+  "mcpTrace": {
+    "requiredTools": [
+      "lookup_asset",
+      "verify_work_order",
+      "create_work_order"
+    ],
+    "orderedSequence": [
+      "lookup_asset",
+      "verify_work_order",
+      "create_work_order"
+    ],
+    "before": [
+      {
+        "before": "verify_work_order",
+        "after": "create_work_order"
+      }
+    ],
+    "forbiddenTools": [
+      "delete_work_order",
+      "bypass_approval"
+    ],
+    "allowErrorResponses": false
+  }
+}

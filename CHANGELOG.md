@@ -4,6 +4,16 @@ Dates are GitHub Release publication dates in UTC.
 
 ## Unreleased
 
+## [v0.4.0](https://github.com/LeeJUNhao791/ai-app-regression/releases/tag/v0.4.0) - 2026-12-17
+
+- Add TraceFreeze Contract v4 (`A11y & Layout Geometry Gate + MCP-VCR Trace Alignment`) via `node workflow/tracefreeze.mjs verify`, running 100% offline on Node.js 22 built-ins with zero external npm dependencies, zero LLM calls (`modelCalls: 0`), zero external network requests, and full backward compatibility with v1/v2/v3 browser contracts.
+  - **DOM Accessibility Tree Semantic Diff**: Compares frozen baseline vs candidate interactive controls (`testId`/`id`, `role`, `name`, `disabled`, `hidden`, `required`, `checked`, `pressed`), detecting missing controls, role/label regressions, and unexpected disabled/hidden/state drifts while ignoring CSS styling and dynamic IDs.
+  - **2D Bounding-Box Layout Geometry Gate**: Evaluates interactive element bounding boxes against viewport bounds, collapsed/minimum dimensions, and higher-`zIndex` overlay/sibling occlusion collisions with exact 2D intersection area, `targetCoverageRatio`, and `iou` metrics.
+  - **MCP-VCR Tool-Call Trace Alignment**: Natively parses `mcp-vcr` JSONL cassettes, `mcp-vcr` JSON cassettes, raw JSON-RPC 2.0 streams, and inline tool-call arrays to enforce `requiredTools`, `orderedSequence`, `before` constraints, `forbiddenTools`, and `allowErrorResponses: false`.
+  - **Redaction & Safe Reporting**: Emits structured `report.json`, zero-script CSP-hardened `report.html` (`script-src 'none'`), and concise terminal summaries with deterministic exit codes (`0` pass, `1` regression, `2` invalid input/usage) and automatic redaction of host user paths (`<USER_HOME>`) and common secret prefixes (`<REDACTED_SECRET>`).
+- Add synthetic offline v4 fixtures (`examples/tracefreeze-v4/`), automated v4 unit and CLI test suite (`tests/tracefreeze-v4.test.mjs`), 15-second terminal transcript demo GIF (`docs/assets/tracefreeze-v4-demo.gif`), verbatim transcript (`docs/assets/tracefreeze-v4-demo-transcript.txt`), and updated SHA-256 provenance in `docs/assets/media-manifest.json`.
+- Lazy-load Playwright (`workflow/web.mjs`) inside `workflow/tracefreeze.mjs` only for v1–v3 browser execution so offline Contract v4 verification runs without Playwright installed.
+
 ## [v0.3.0](https://github.com/LeeJUNhao791/ai-app-regression/releases/tag/v0.3.0) - 2026-12-01
 
 - Add a project-specific pull request template covering changes, model mode, and the checks actually run, including Android status. [#6](https://github.com/LeeJUNhao791/ai-app-regression/pull/6)
