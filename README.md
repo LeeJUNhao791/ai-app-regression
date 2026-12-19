@@ -16,9 +16,22 @@ Chromium submits a library reservation to a local sample app. An independent API
 lookup uses the displayed receipt number to verify the reservation status, branch,
 and space type. [Run the library reservation example](docs/getting-started.md#library-reservation-example).
 
-TraceFreeze freezes and replays library reservations (contract v1), equipment returns (contract v2), and user-configured local Web/API routes and field maps (contract v3) with fresh IDs, and adds an offline deterministic **A11y & Layout Geometry Gate + MCP-VCR Trace Alignment** verifier (**contract v4**, Node.js 22 built-ins only). None of these runners call a model. [Contracts and limits](docs/tracefreeze.md) · [Configure your own local flow](docs/tracefreeze-portable.md#your-own-local-flow-contract-v3). Android is not tested in TraceFreeze modes.
+TraceFreeze freezes and replays library reservations (contract v1), equipment returns (contract v2), and user-configured local Web/API routes and field maps (contract v3) with fresh IDs; adds an offline deterministic **A11y & Layout Geometry Gate + MCP-VCR Trace Alignment** verifier (**contract v4**, Node.js 22 built-ins only); and adds **TraceFreeze Mobile** (**contract v5**), a zero-Appium, zero-LLM offline verifier for captured/synthetic Android & uni-app `uiautomator` XML dumps and `logcat` logs. None of these runners call a model. [Contracts and limits](docs/tracefreeze.md) · [TraceFreeze Mobile v5](docs/tracefreeze-android.md) · [Configure your own local flow](docs/tracefreeze-portable.md#your-own-local-flow-contract-v3). Offline captured/synthetic `uiautomator` XML + `logcat` verification is supported in TraceFreeze Mobile v5; live device execution still requires an attached Android phone/emulator.
 
-**Start without model keys:** run Contract v4 offline with Node.js 22+ alone (no Playwright, Python, Docker, or device), or [install TraceFreeze v1–v3 from a source ZIP, freeze/replay, and reproduce a wrong business result](docs/tracefreeze-portable.md).
+**Start without model keys:** run Contract v4 or TraceFreeze Mobile v5 offline with Node.js 22+ alone (no Appium, Playwright, Python, Docker, or device), or [install TraceFreeze v1–v3 from a source ZIP, freeze/replay, and reproduce a wrong business result](docs/tracefreeze-portable.md).
+
+## TraceFreeze Mobile v5: 15-second offline Android gate demo (synthetic fixtures)
+
+![Terminal transcript rendering of actual TraceFreeze Mobile v5 CLI runs on synthetic Android 15 fixtures: passing normalized uni-app UI and clean 16 KB logcat vs failing 50% nav-bar / 100% IME occlusion on btn_submit, 36.57dp icon target, dlopen failed 16 KB alignment fault, and skipped MCP verification tool call](docs/assets/tracefreeze-android-demo.gif)
+
+TraceFreeze Mobile (`workflow/tracefreeze-android.mjs`) runs 100% offline with zero Appium, zero LLM calls (`modelCalls: 0`), zero new npm dependencies, and zero network access. In one command it checks **`TF-AND-1xx`** (safe pure-JS `uiautomator` XML parser blocking XXE/DTD/ENTITY + semantic/normalization checks), **`TF-AND-2xx`** (Android 15+ edge-to-edge `safeArea` insets, soft keyboard `imeBounds`, overlay occlusion ratios/IoU, and `48dp` touch targets), **`TF-AND-3xx`** (`dlopen failed`, `UnsatisfiedLinkError`, 16 KB ELF `LOAD segment` alignment faults, `SIGSEGV`/tombstones, `ANR`, `FATAL EXCEPTION`, and excessive `Skipped <N> frames!` jank), plus optional `--trace <mcp-vcr.jsonl>` alignment. It emits create-only `report.json`, `report.md`, and zero-script CSP-hardened `report.html` (`script-src 'none'`) with an inline pure-SVG geometry overlay diagram and host-path/secret redaction.
+
+```sh
+node workflow/tracefreeze-android.mjs verify --contract examples/tracefreeze-android/contract.json --dump examples/tracefreeze-android/dump-pass.xml --logcat examples/tracefreeze-android/logcat-pass.txt --trace examples/tracefreeze-android/trace-pass.jsonl --output artifacts/android-pass
+node workflow/tracefreeze-android.mjs verify --contract examples/tracefreeze-android/contract.json --dump examples/tracefreeze-android/dump-fail.xml --logcat examples/tracefreeze-android/logcat-fail.txt --trace examples/tracefreeze-android/trace-fail.jsonl --output artifacts/android-fail
+```
+
+*Honest disclosure:* This 15-second GIF is a terminal transcript rendering (not a screen recording) of actual local CLI executions against the synthetic offline fixtures in `examples/tracefreeze-android/`. No live Android device, emulator, Appium server, or LLM was executed. [Full guide](docs/tracefreeze-android.md) · [Verbatim CLI transcript](docs/assets/tracefreeze-android-demo-transcript.txt) · [Provenance and SHA-256](docs/assets/media-manifest.json).
 
 ## TraceFreeze Contract v4: 15-second offline gate demo (synthetic fixtures)
 

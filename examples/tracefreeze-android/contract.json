@@ -1,0 +1,133 @@
+{
+  "version": 5,
+  "name": "android15-edge-to-edge-checkout-v5",
+  "description": "Synthetic offline Android 15 edge-to-edge (1080x2400 @ 420dpi) checkout contract verifying uiautomator XML semantics, safe-area/IME inset occlusion, 48dp touch targets, 16 KB ELF logcat hygiene, and MCP-VCR tool-call alignment.",
+  "platform": "android",
+  "viewport": {
+    "width": 1080,
+    "height": 2400
+  },
+  "densityDpi": 420,
+  "safeArea": {
+    "top": 112,
+    "bottom": 126,
+    "left": 0,
+    "right": 0
+  },
+  "imeBounds": {
+    "x": 0,
+    "y": 1620,
+    "width": 1080,
+    "height": 780
+  },
+  "normalization": {
+    "stripObfuscatedPrefixes": true,
+    "normalizeDynamicIndices": true,
+    "normalizeTimestamps": true
+  },
+  "allowedPackages": [
+    "com.example.workorder.mobile"
+  ],
+  "accessibility": {
+    "requiredNodes": [
+      {
+        "id": "header-title",
+        "resourceId": "com.example.workorder.mobile:id/tv_header",
+        "class": "android.widget.TextView",
+        "text": "Checkout",
+        "requireEnabled": true,
+        "requireClickable": false,
+        "skipTouchTarget": true
+      },
+      {
+        "id": "info-icon",
+        "resourceId": "com.example.workorder.mobile:id/btn_icon_info",
+        "class": "android.widget.ImageButton",
+        "contentDesc": "Payment info",
+        "requireEnabled": true,
+        "requireClickable": true,
+        "requireAccessibleLabel": true
+      },
+      {
+        "id": "order-note",
+        "resourceId": "com.example.workorder.mobile:id/et_card_note",
+        "class": "android.widget.EditText",
+        "text": "Work order note <TIMESTAMP>",
+        "requireEnabled": true,
+        "requireClickable": true
+      },
+      {
+        "id": "confirm-terms",
+        "resourceId": "com.example.workorder.mobile:id/cb_confirm",
+        "class": "android.widget.CheckBox",
+        "text": "Confirm repair authorization",
+        "checked": true,
+        "checkable": true,
+        "requireEnabled": true,
+        "requireClickable": true
+      },
+      {
+        "id": "submit-button",
+        "resourceId": "com.example.workorder.mobile:id/btn_submit",
+        "class": "android.widget.Button",
+        "text": "Submit payment",
+        "requireEnabled": true,
+        "requireClickable": true,
+        "unique": true
+      }
+    ],
+    "forbiddenTexts": [
+      "Something went wrong",
+      "Payment failed",
+      "App keeps stopping",
+      "isn't responding"
+    ],
+    "forbiddenResourceIds": [
+      "com.example.workorder.mobile:id/error_banner",
+      "android:id/aerr_wait"
+    ],
+    "forbiddenClasses": [
+      "android.app.AlertDialog"
+    ]
+  },
+  "geometry": {
+    "minTouchTargetDp": 48,
+    "maxInsetOcclusionRatio": 0,
+    "maxImeOcclusionRatio": 0.05,
+    "maxOverlayOcclusionRatio": 0.25,
+    "checkSiblingOverlays": true,
+    "checkAllInteractiveTouchTargets": true,
+    "checkAllInteractiveBounds": true
+  },
+  "logcat": {
+    "maxSkippedFrames": 30,
+    "checkJniErrors": true,
+    "check16KbAlignment": true,
+    "checkNativeCrashes": true,
+    "checkAnr": true,
+    "checkFatalExceptions": true,
+    "checkFrameSkips": true
+  },
+  "mcpTrace": {
+    "requiredTools": [
+      "get_cart_summary",
+      "verify_payment_intent",
+      "submit_order"
+    ],
+    "orderedSequence": [
+      "get_cart_summary",
+      "verify_payment_intent",
+      "submit_order"
+    ],
+    "before": [
+      {
+        "before": "verify_payment_intent",
+        "after": "submit_order"
+      }
+    ],
+    "forbiddenTools": [
+      "bypass_payment_check"
+    ],
+    "allowErrorResponses": false
+  }
+}

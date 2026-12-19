@@ -59,5 +59,50 @@
         "exitCode": 0
       }
     ]
+  },
+  "androidDemo": {
+    "id": "tracefreeze-android-demo",
+    "recordedOn": "2026-12-19",
+    "capture": "Terminal transcript rendering from actual offline CLI executions (not a screen recording); fixed 5s/slide presentation; no audio",
+    "screenRecording": false,
+    "media": {
+      "path": "tracefreeze-android-demo.gif",
+      "bytes": 151264,
+      "sha256": "09780c16f04d2ef168c31f87676bf223bcbabe7720ca181ebb34eae97ef13bc4",
+      "durationSeconds": 15,
+      "width": 1200,
+      "height": 680,
+      "frames": 3,
+      "frameDurationsMs": [
+        5000,
+        5000,
+        5000
+      ]
+    },
+    "transcript": {
+      "path": "tracefreeze-android-demo-transcript.txt",
+      "bytes": 4985,
+      "sha256": "7799024c71bed275ca3f76b57a9e2bcbc62b5d677417530b9f03b8d47f258f2a"
+    },
+    "client": "TraceFreeze Mobile v5 CLI (workflow/tracefreeze-android.mjs; Node.js 22 built-ins only; zero Appium/npm/LLM runtime deps)",
+    "scope": "Synthetic offline Android 15 edge-to-edge fixtures in examples/tracefreeze-android/ (passing normalized uni-app ID/timestamp + 48dp target + clean 16 KB logcat vs failing 50% nav-bar / 100% IME occlusion on btn_submit, 36.57dp icon target, dlopen failed 16 KB alignment fault, 47 skipped frames, and skipped verify_payment_intent MCP tool call); modelCalls 0; llmTokens 0; externalNetworkCalls 0; no live Android device executed.",
+    "stdoutDisplayPolicy": "Verbatim CLI output from an isolated local copy of workflow/ and examples/tracefreeze-android/; relative --output artifact paths ensure zero host user paths appear.",
+    "commands": [
+      {
+        "command": "node workflow/tracefreeze-android.mjs verify --contract examples/tracefreeze-android/contract.json --dump examples/tracefreeze-android/dump-pass.xml --logcat examples/tracefreeze-android/logcat-pass.txt --trace examples/tracefreeze-android/trace-pass.jsonl --output artifacts/android-pass",
+        "exitCode": 0,
+        "elapsedMs": 211
+      },
+      {
+        "command": "node workflow/tracefreeze-android.mjs verify --contract examples/tracefreeze-android/contract.json --dump examples/tracefreeze-android/dump-fail.xml --logcat examples/tracefreeze-android/logcat-fail.txt --trace examples/tracefreeze-android/trace-fail.jsonl --output artifacts/android-fail",
+        "exitCode": 1,
+        "elapsedMs": 128
+      },
+      {
+        "command": "node -e \"const fs = require('node:fs'); const r = JSON.parse(fs.readFileSync('artifacts/android-fail/report.json', 'utf8')); const h = fs.readFileSync('artifacts/android-fail/report.html', 'utf8'); const nav = r.findings.find(f => f.code === 'TF-AND-203'); const ime = r.findings.find(f => f.code === 'TF-AND-204'); const tap = r.findings.find(f => f.code === 'TF-AND-206'); console.log(JSON.stringify({ verdict: r.verdict, modelCalls: r.modelCalls, navBarCoverage: nav.details.targetCoverageRatio, navBarIou: nav.details.iou, imeCoverage: ime.details.targetCoverageRatio, smallTargetDp: tap.details.widthDp + 'x' + tap.details.heightDp, logcatCodes: r.gates.logcat.findings.map(f => f.code), mcpTools: r.gates.mcp.observedSequence, cspScriptNone: /script-src 'none'/.test(h), scriptTags: (h.match(/<script/gi) || []).length, inlineSvg: /<svg /.test(h) }, null, 2))\"",
+        "exitCode": 0,
+        "elapsedMs": 71
+      }
+    ]
   }
 }

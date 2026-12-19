@@ -12,9 +12,22 @@
 
 在本机用 Chromium 提交图书馆场地预约。测试脚本根据页面显示的回执编号独立查询 API，核对预约状态、分馆和场地类型。[运行图书馆场地预约示例](docs/getting-started.zh-CN.md#图书馆场地预约示例)。
 
-TraceFreeze 支持图书馆预约（契约 v1）、设备归还（契约 v2）、用户配置本地 Web/API 路径和字段映射（契约 v3），以及 100% 离线确定性的 **无障碍树语义 Diff、2D 布局几何门禁与 MCP-VCR 工具调用轨迹对齐** 验证器（**契约 v4**，仅依赖 Node.js 22 内置模块）。所有 TraceFreeze 模式均不调用模型，且 Android 未测。详见 [契约和限制](docs/tracefreeze.md) 和[配置自己的本地流程](docs/tracefreeze-portable.zh-CN.md#自己的本地流程契约-v3)。
+TraceFreeze 支持图书馆预约（契约 v1）、设备归还（契约 v2）、用户配置本地 Web/API 路径和字段映射（契约 v3）、100% 离线确定性的 **无障碍树语义 Diff、2D 布局几何门禁与 MCP-VCR 工具调用轨迹对齐** 验证器（**契约 v4**），以及零 Appium、零 LLM 的 **TraceFreeze Mobile** 离线 Android/uni-app 门禁（**契约 v5**，仅依赖 Node.js 22 内置模块）。所有 TraceFreeze 模式均不调用模型。TraceFreeze Mobile v5 支持离线采集或合成的 `uiautomator` XML + `logcat` 校验；真机执行仍需连接 Android 手机或模拟器。详见 [契约和限制](docs/tracefreeze.md)、[TraceFreeze Mobile v5 文档](docs/tracefreeze-android.md) 和[配置自己的本地流程](docs/tracefreeze-portable.zh-CN.md#自己的本地流程契约-v3)。
 
-**无需模型密钥即可开始：**契约 v4 仅需 Node.js 22+ 即可离线运行（无需 Playwright、Python、Docker 或真机）；如需运行 v1–v3 浏览器契约，参见[从源码 ZIP 安装 TraceFreeze、冻结回放并复现错误业务结果](docs/tracefreeze-portable.zh-CN.md)。
+**无需模型密钥即可开始：**契约 v4 与 TraceFreeze Mobile v5 仅需 Node.js 22+ 即可离线运行（无需 Appium、Playwright、Python、Docker 或真机）；如需运行 v1–v3 浏览器契约，参见[从源码 ZIP 安装 TraceFreeze、冻结回放并复现错误业务结果](docs/tracefreeze-portable.zh-CN.md)。
+
+## TraceFreeze Mobile v5：15 秒离线 Android 门禁演示（合成样例）
+
+![TraceFreeze Mobile v5 离线合成 Android 15 样例终端输出渲染：展示通过的 uni-app 动态前缀/时间戳归一化与 16 KB 日志，以及失败的 50% 导航栏 / 100% 输入法遮挡 btn_submit、36.57dp 小图标、dlopen failed 16 KB 对齐故障及遗漏 MCP 核验调用](docs/assets/tracefreeze-android-demo.gif)
+
+TraceFreeze Mobile（`workflow/tracefreeze-android.mjs`）100% 离线确定性运行，零 Appium、零 LLM 调用（`modelCalls: 0`）、零新增 npm 依赖、零网络访问，一条命令执行三组规则及可选 MCP-VCR 对齐：**`TF-AND-1xx`**（纯 JS 安全 XML 解析器，拦截 `<!DOCTYPE`/`<!ENTITY`/XXE 并做动态前缀/索引/时间戳归一化与语义校验）、**`TF-AND-2xx`**（Android 15+ Edge-to-Edge `safeArea` insets、软键盘 `imeBounds`、浮层精确遮挡率/IoU 及 `48dp` 最小触控区域校验）、**`TF-AND-3xx`**（`dlopen failed`、`UnsatisfiedLinkError`、16 KB / ELF `LOAD segment` 对齐故障、`SIGSEGV`/墓碑、`ANR`、`FATAL EXCEPTION` 与 `Skipped <N> frames!` 卡顿检测）以及可选 `--trace <mcp-vcr.jsonl>`。输出仅新建（拒绝已存在目录）`report.json`、`report.md` 及无脚本 CSP 加固的 `report.html`（`script-src 'none'`，内嵌纯 SVG 几何叠层图），并自动脱敏宿主路径与常见密钥前缀。
+
+```sh
+node workflow/tracefreeze-android.mjs verify --contract examples/tracefreeze-android/contract.json --dump examples/tracefreeze-android/dump-pass.xml --logcat examples/tracefreeze-android/logcat-pass.txt --trace examples/tracefreeze-android/trace-pass.jsonl --output artifacts/android-pass
+node workflow/tracefreeze-android.mjs verify --contract examples/tracefreeze-android/contract.json --dump examples/tracefreeze-android/dump-fail.xml --logcat examples/tracefreeze-android/logcat-fail.txt --trace examples/tracefreeze-android/trace-fail.jsonl --output artifacts/android-fail
+```
+
+*如实说明：* 上方 15 秒 GIF 是基于内置合成样例（`examples/tracefreeze-android/`）实际本地执行 CLI 输出渲染的终端回放图（非桌面录屏），不涉及真实 Android 设备、模拟器、Appium 或在线大模型。[完整文档](docs/tracefreeze-android.md) · [完整原始 CLI 输出](docs/assets/tracefreeze-android-demo-transcript.txt) · [来源与 SHA-256](docs/assets/media-manifest.json)。
 
 ## TraceFreeze 契约 v4：15 秒离线门禁演示（合成样例）
 

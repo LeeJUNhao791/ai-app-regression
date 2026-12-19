@@ -1,0 +1,4 @@
+12-19 14:02:11.018  4821  4821 I ActivityTaskManager: Displayed com.example.workorder.mobile/.CheckoutActivity: +242ms
+12-19 14:02:11.129  4821  4821 E linker  : dlopen failed: library "libnative_checkout.so" is not 16 KB aligned (LOAD segment alignment 4096)
+12-19 14:02:11.410  4821  4821 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-19 14:02:11.555  4821  4821 W CheckoutFlow: Falling back silently after native init failure

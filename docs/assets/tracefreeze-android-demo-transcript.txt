@@ -1,0 +1,53 @@
+TraceFreeze Mobile v5: actual offline synthetic fixture commands
+Presentation: terminal transcript rendering, not a screen recording.
+Scope: synthetic offline uiautomator XML + logcat + mcp-vcr fixtures; modelCalls=0; externalNetworkCalls=0; no live Android device executed.
+
+$ node workflow/tracefreeze-android.mjs verify --contract examples/tracefreeze-android/contract.json --dump examples/tracefreeze-android/dump-pass.xml --logcat examples/tracefreeze-android/logcat-pass.txt --trace examples/tracefreeze-android/trace-pass.jsonl --output artifacts/android-pass
+[TraceFreeze Mobile v5] PASS — android15-edge-to-edge-checkout-v5 (findings=0/0, failOn=low, modelCalls=0, llmTokens=0, redactions=0)
+PASSED  TF-AND-1xx Accessibility XML Semantic Gate - Matched 5/5 required nodes across 7 XML nodes with 0 semantic regressions.
+PASSED  TF-AND-2xx Edge-to-Edge, IME & 48dp Geometry Gate - Verified 5 interactive controls inside 1080×2400 @ 420dpi (min 48dp).
+PASSED  TF-AND-3xx JNI / 16KB / ANR Logcat Gate - Scanned 6 logcat line(s); 0 linker/16KB/crash/ANR/jank faults (max skipped 4/30).
+PASSED  MCP-VCR Tool-Call Trace Alignment - Verified 3 MCP tool call(s) (mcp-vcr-jsonl) with 0 violations.
+Report: artifacts\android-pass\report.html
+[observed exit code: 0, elapsed: 211ms]
+
+$ node workflow/tracefreeze-android.mjs verify --contract examples/tracefreeze-android/contract.json --dump examples/tracefreeze-android/dump-fail.xml --logcat examples/tracefreeze-android/logcat-fail.txt --trace examples/tracefreeze-android/trace-fail.jsonl --output artifacts/android-fail
+[TraceFreeze Mobile v5] FAIL — android15-edge-to-edge-checkout-v5 (findings=9/9, failOn=low, modelCalls=0, llmTokens=0, redactions=0)
+PASSED  TF-AND-1xx Accessibility XML Semantic Gate - Matched 5/5 required nodes across 7 XML nodes with 0 semantic regressions.
+FAILED  TF-AND-2xx Edge-to-Edge, IME & 48dp Geometry Gate - Detected 3 geometry/occlusion/touch-target finding(s) across 5 controls.
+FAILED  TF-AND-3xx JNI / 16KB / ANR Logcat Gate - Detected 3 logcat fault(s) across 5 line(s).
+FAILED  MCP-VCR Tool-Call Trace Alignment - Detected 3 MCP trace violation(s) across 2 call(s).
+  - [TF-AND-206] [MEDIUM] Interactive target "com.example.workorder.mobile:id/btn_icon_info" is 36.57×36.57dp (96×96px @ 420dpi), below Android 48dp minimum (126px).
+  - [TF-AND-203] [HIGH] Edge-to-edge "nav-bar-inset" occludes "com.example.workorder.mobile:id/btn_submit" by 50.0% (IoU=33.1%, 67392px² of 134784px²).
+  - [TF-AND-204] [HIGH] Soft keyboard (IME) occludes "com.example.workorder.mobile:id/btn_submit" by 100.0% (IoU=16.0%, 134784px² of 134784px²).
+  - [TF-AND-301] [HIGH] Native JNI / linker fault at logcat line 2: 12-19 14:02:11.129  4821  4821 E linker  : dlopen failed: library "libnative_checkout.so" is not 16 KB aligned (LOAD segment alignment 4096)
+  - [TF-AND-302] [HIGH] 16 KB / ELF LOAD segment alignment fault at logcat line 2: 12-19 14:02:11.129  4821  4821 E linker  : dlopen failed: library "libnative_checkout.so" is not 16 KB aligned (LOAD segment alignment 4096)
+  - [TF-AND-306] [MEDIUM] Main-thread jank: skipped 47 frames (threshold 30) at logcat line 3.
+  - [E_MCP_REQUIRED_TOOL_MISSING] [HIGH] Required MCP tool "verify_payment_intent" was not invoked in the recorded trace.
+  - [E_MCP_ORDER_VIOLATION] [HIGH] Ordered MCP sequence [get_cart_summary -> verify_payment_intent -> submit_order] was not satisfied at step "verify_payment_intent" (observed: [get_cart_summary -> submit_order]).
+  - [E_MCP_BEFORE_VIOLATION] [HIGH] MCP ordering constraint violated: "submit_order" was called (index 1) without prior "verify_payment_intent".
+Report: artifacts\android-fail\report.html
+[observed exit code: 1, elapsed: 128ms]
+
+$ node -e "const fs = require('node:fs'); const r = JSON.parse(fs.readFileSync('artifacts/android-fail/report.json', 'utf8')); const h = fs.readFileSync('artifacts/android-fail/report.html', 'utf8'); const nav = r.findings.find(f => f.code === 'TF-AND-203'); const ime = r.findings.find(f => f.code === 'TF-AND-204'); const tap = r.findings.find(f => f.code === 'TF-AND-206'); console.log(JSON.stringify({ verdict: r.verdict, modelCalls: r.modelCalls, navBarCoverage: nav.details.targetCoverageRatio, navBarIou: nav.details.iou, imeCoverage: ime.details.targetCoverageRatio, smallTargetDp: tap.details.widthDp + 'x' + tap.details.heightDp, logcatCodes: r.gates.logcat.findings.map(f => f.code), mcpTools: r.gates.mcp.observedSequence, cspScriptNone: /script-src 'none'/.test(h), scriptTags: (h.match(/<script/gi) || []).length, inlineSvg: /<svg /.test(h) }, null, 2))"
+{
+  "verdict": "FAIL",
+  "modelCalls": 0,
+  "navBarCoverage": 0.5,
+  "navBarIou": 0.3312,
+  "imeCoverage": 1,
+  "smallTargetDp": "36.57x36.57",
+  "logcatCodes": [
+    "TF-AND-301",
+    "TF-AND-302",
+    "TF-AND-306"
+  ],
+  "mcpTools": [
+    "get_cart_summary",
+    "submit_order"
+  ],
+  "cspScriptNone": true,
+  "scriptTags": 0,
+  "inlineSvg": true
+}
+[observed exit code: 0, elapsed: 71ms]

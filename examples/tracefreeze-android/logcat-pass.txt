@@ -1,0 +1,5 @@
+12-19 14:00:01.012  4102  4102 I ActivityTaskManager: Displayed com.example.workorder.mobile/.CheckoutActivity: +184ms
+12-19 14:00:01.140  4102  4102 I linker  : libnative_checkout.so 16 KB aligned: OK
+12-19 14:00:01.205  4102  4102 I CheckoutFlow: Rendered checkout screen (edge-to-edge insets applied)
+12-19 14:00:01.390  4102  4102 I Choreographer: Skipped 4 frames!  The application may be doing too much work on its main thread.
+12-19 14:00:01.610  4102  4102 I CheckoutFlow: Ready for submit interaction
