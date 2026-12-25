@@ -1,0 +1,16 @@
+{
+  "pages": [
+    {
+      "path": "pages/checkout/checkout",
+      "style": {
+        "navigationBarTitleText": "Checkout",
+        "navigationStyle": "custom"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "Broken Uni Checkout",
+    "navigationBarBackgroundColor": "#FFFFFF"
+  }
+}

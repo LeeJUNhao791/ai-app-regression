@@ -27,6 +27,24 @@ jobs:
           python-version: '3.12'
       - run: npm ci
       - run: npm test
+      - name: Verify insets-gate static scan and TraceFreeze Mobile v5 contract bridge
+        shell: bash
+        run: |
+          node --test tests/insets-gate.test.mjs
+          node workflow/insets-gate.mjs scan examples/insets-gate/compliant-app --output artifacts/insets-gate-pass
+          if node workflow/insets-gate.mjs scan examples/insets-gate/broken-app --output artifacts/insets-gate-fail --emit-contract artifacts/insets-gate-seed-v5.json; then
+            echo 'Expected broken-app fixture to fail insets-gate.'
+            exit 1
+          fi
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { validateContractV5 } from './workflow/tracefreeze-android.mjs';
+          const seed = JSON.parse(readFileSync('artifacts/insets-gate-seed-v5.json', 'utf8'));
+          const validated = validateContractV5(seed);
+          assert.equal(validated.version, 5);
+          assert.ok(validated.accessibility.requiredNodes.length >= 4);
+          NODE
       - run: python -B -m unittest discover -s tests -p 'test_*.py' -v
       - name: Run model-only evaluation before installing Chromium
         run: node workflow/run.mjs --model-only --fixtures fixtures/custom-tickets.example.json --output artifacts/model-only

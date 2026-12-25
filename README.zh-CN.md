@@ -12,9 +12,22 @@
 
 在本机用 Chromium 提交图书馆场地预约。测试脚本根据页面显示的回执编号独立查询 API，核对预约状态、分馆和场地类型。[运行图书馆场地预约示例](docs/getting-started.zh-CN.md#图书馆场地预约示例)。
 
-TraceFreeze 支持图书馆预约（契约 v1）、设备归还（契约 v2）、用户配置本地 Web/API 路径和字段映射（契约 v3）、100% 离线确定性的 **无障碍树语义 Diff、2D 布局几何门禁与 MCP-VCR 工具调用轨迹对齐** 验证器（**契约 v4**），以及零 Appium、零 LLM 的 **TraceFreeze Mobile** 离线 Android/uni-app 门禁（**契约 v5**，仅依赖 Node.js 22 内置模块）。所有 TraceFreeze 模式均不调用模型。TraceFreeze Mobile v5 支持离线采集或合成的 `uiautomator` XML + `logcat` 校验；真机执行仍需连接 Android 手机或模拟器。详见 [契约和限制](docs/tracefreeze.md)、[TraceFreeze Mobile v5 文档](docs/tracefreeze-android.md) 和[配置自己的本地流程](docs/tracefreeze-portable.zh-CN.md#自己的本地流程契约-v3)。
+TraceFreeze 支持图书馆预约（契约 v1）、设备归还（契约 v2）、用户配置本地 Web/API 路径和字段映射（契约 v3）、100% 离线确定性的 **无障碍树语义 Diff、2D 布局几何门禁与 MCP-VCR 工具调用轨迹对齐** 验证器（**契约 v4**）、零 Appium、零 LLM 的 **TraceFreeze Mobile** 离线 Android/uni-app 门禁（**契约 v5**），以及严格只读、零依赖的 **`insets-gate`**（`workflow/insets-gate.mjs`）**Android 16（API 36）强制 Edge-to-Edge 与 `uni-app` 构建前静态门禁**（可直接导出 TraceFreeze Mobile v5 契约种子，仅依赖 Node.js 22 内置模块）。所有上述模式均不调用模型。静态扫描（`insets-gate`）和离线 `uiautomator` XML + `logcat` 校验（TraceFreeze Mobile v5）无需连接真机；真机执行仍需连接 Android 手机或模拟器。详见 [契约和限制](docs/tracefreeze.md)、[insets-gate 文档](docs/insets-gate.md)、[TraceFreeze Mobile v5 文档](docs/tracefreeze-android.md) 和[配置自己的本地流程](docs/tracefreeze-portable.zh-CN.md#自己的本地流程契约-v3)。
 
-**无需模型密钥即可开始：**契约 v4 与 TraceFreeze Mobile v5 仅需 Node.js 22+ 即可离线运行（无需 Appium、Playwright、Python、Docker 或真机）；如需运行 v1–v3 浏览器契约，参见[从源码 ZIP 安装 TraceFreeze、冻结回放并复现错误业务结果](docs/tracefreeze-portable.zh-CN.md)。
+**无需模型密钥即可开始：**`insets-gate`、TraceFreeze Mobile v5 与契约 v4 仅需 Node.js 22+ 即可离线运行（无需 Appium、Playwright、Python、Docker 或真机）；如需运行 v1–v3 浏览器契约，参见[从源码 ZIP 安装 TraceFreeze、冻结回放并复现错误业务结果](docs/tracefreeze-portable.zh-CN.md)。
+
+## `insets-gate`（v0.6.0）：15 秒离线 Android 16 与 `uni-app` 构建前静态门禁演示（合成样例）
+
+![insets-gate 离线合成 Android 16 API 36 与 uni-app 样例终端输出渲染：展示通过的 compliant-app 与失败的 broken-app 检出 IG101-IG103、IG201-IG203、IG301 并生成经校验的 TraceFreeze Mobile v5 契约种子](docs/assets/insets-gate-demo.gif)
+
+`insets-gate`（`workflow/insets-gate.mjs`）100% 离线、严格只读、零新增 npm 依赖、零 LLM 调用（`modelCalls: 0`）、零网络请求，在编译 APK 之前即可拦截三类高频回归：**`IG1xx`**（Android 16 API 36 已失效/被忽略的 `windowOptOutEdgeToEdgeEnforcement="true"` 死开关、缺少现代 IME insets 的 `adjustResize` 及废弃 `SYSTEM_UI_FLAG_LAYOUT_*`、`fitsSystemWindows="false"` 与启动 Activity 缺失 `enableEdgeToEdge()`）、**`IG2xx`**（XML 顶部 `Toolbar`/底部 CTA 缺 insets 处理、Jetpack Compose `Scaffold` 忽略 `PaddingValues` 及未做 insets 适配的全屏 `Box`/`Column`、`uni-app`/`uni-app x` 自定义导航栏页面缺少 `statusBarHeight`/`safeAreaInsets`/`env(safe-area-inset-*)`），以及 **`IG3xx`**（`targetSdk >= 35` 下 `windowLayoutInDisplayCutoutMode` 设为 `never`/`default`）。加上 `--emit-contract <new-json-path>` 可直接生成通过校验的 **TraceFreeze Mobile v5** 契约 JSON，无缝衔接 `workflow/tracefreeze-android.mjs verify` 做运行时安全区/输入法/48dp 验收。支持 `--format text|json|markdown|html`、仅新建 `--output`（输出无脚本 CSP 加固的 `report.html` 含内嵌纯 SVG 摘要图）、符号链接逃逸防护以及 `<USER_HOME>`/密钥自动脱敏。
+
+```sh
+node workflow/insets-gate.mjs scan examples/insets-gate/compliant-app --output artifacts/ig-pass
+node workflow/insets-gate.mjs scan examples/insets-gate/broken-app --output artifacts/ig-fail --emit-contract artifacts/ig-fail-contract-v5.json
+```
+
+*如实说明：* 上方 15 秒 GIF 是基于内置合成样例（`examples/insets-gate/`）实际本地执行 CLI 输出渲染的终端回放图（非桌面录屏），不涉及 Gradle 编译、真实 Android 设备、模拟器或在线大模型。[完整文档](docs/insets-gate.md) · [完整原始 CLI 输出](docs/assets/insets-gate-demo-transcript.txt) · [来源与 SHA-256](docs/assets/media-manifest.json)。
 
 ## TraceFreeze Mobile v5：15 秒离线 Android 门禁演示（合成样例）
 

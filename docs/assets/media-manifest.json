@@ -104,5 +104,50 @@
         "elapsedMs": 71
       }
     ]
+  },
+  "insetsGateDemo": {
+    "id": "insets-gate-demo",
+    "recordedOn": "2026-12-25",
+    "capture": "Terminal transcript rendering from actual offline CLI executions (not a screen recording); fixed 5s/slide presentation; no audio",
+    "screenRecording": false,
+    "media": {
+      "path": "insets-gate-demo.gif",
+      "bytes": 198366,
+      "sha256": "5f95f35a09de5bbc41cfe47ed176cd2baba5d031f8aa44f66a239ce43fd5fa20",
+      "durationSeconds": 15,
+      "width": 1200,
+      "height": 680,
+      "frames": 3,
+      "frameDurationsMs": [
+        5000,
+        5000,
+        5000
+      ]
+    },
+    "transcript": {
+      "path": "insets-gate-demo-transcript.txt",
+      "bytes": 6239,
+      "sha256": "3176d1a2ff11b9c92c80d07eb4ec3ae72efab1acb8a122374bf577002e6ac3d3"
+    },
+    "client": "insets-gate v0.6.0 CLI (workflow/insets-gate.mjs; Node.js 22 built-ins only; zero npm/LLM/network runtime deps)",
+    "scope": "Synthetic offline Android 16 (API 36) & uni-app fixtures in examples/insets-gate/ (passing compliant-app vs failing broken-app detecting IG101-IG103, IG201-IG203, IG301 and seeding a validated TraceFreeze Mobile v5 contract); modelCalls 0; llmTokens 0; externalNetworkCalls 0; strictly read-only.",
+    "stdoutDisplayPolicy": "Verbatim CLI output from an isolated local copy of workflow/ and examples/insets-gate/; relative --output and --emit-contract paths ensure zero host user paths appear.",
+    "commands": [
+      {
+        "command": "node workflow/insets-gate.mjs scan examples/insets-gate/compliant-app --output artifacts/ig-pass",
+        "exitCode": 0,
+        "elapsedMs": 692
+      },
+      {
+        "command": "node workflow/insets-gate.mjs scan examples/insets-gate/broken-app --output artifacts/ig-fail --emit-contract artifacts/ig-fail-contract-v5.json",
+        "exitCode": 1,
+        "elapsedMs": 368
+      },
+      {
+        "command": "node --input-type=module -e \"import fs from 'node:fs'; import { validateContractV5 } from './workflow/tracefreeze-android.mjs'; const r = JSON.parse(fs.readFileSync('artifacts/ig-fail/report.json', 'utf8')); const h = fs.readFileSync('artifacts/ig-fail/report.html', 'utf8'); const c = validateContractV5(JSON.parse(fs.readFileSync('artifacts/ig-fail-contract-v5.json', 'utf8'))); console.log(JSON.stringify({ verdict: r.verdict, targetSdk: r.project.targetSdk, modelCalls: r.modelCalls, ruleCodes: [...new Set(r.allFindings.map(f => f.code))].join(', '), contractV5Valid: c.version === 5, seededNodes: c.accessibility.requiredNodes.map(n => n.id), safeAreaTopBottomPx: c.safeArea.top + '/' + c.safeArea.bottom, imeEnabled: Boolean(c.imeBounds), minTouchTargetDp: c.geometry.minTouchTargetDp, cspScriptNone: /script-src 'none'/.test(h), scriptTags: (h.match(/<script/gi) || []).length, inlineSvg: /<svg /.test(h) }, null, 2))\"",
+        "exitCode": 0,
+        "elapsedMs": 151
+      }
+    ]
   }
 }

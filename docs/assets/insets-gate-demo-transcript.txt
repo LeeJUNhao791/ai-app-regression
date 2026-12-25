@@ -1,0 +1,54 @@
+insets-gate v0.6.0: actual offline synthetic fixture commands
+Presentation: terminal transcript rendering, not a screen recording.
+Scope: synthetic offline Android 16 (API 36) & uni-app fixtures in examples/insets-gate/; modelCalls=0; externalNetworkCalls=0; read-only static scan.
+
+$ node workflow/insets-gate.mjs scan examples/insets-gate/compliant-app --output artifacts/ig-pass
+[insets-gate v0.6.0] PASS — compliant-app (targetSdk=36, findings=0/0, failOn=low, files=8, modelCalls=0, redactions=0)
+PASSED  IG1xx Android 16 Dead-Switch & Manifest/Theme Gate - Checked 1 theme/style file(s), 1 manifest(s), and 2 activity declaration(s) (targetSdk=36); 0 traps found.
+PASSED  IG2xx XML / Compose / uni-app WindowInsets & safeArea Gate - Checked 1 XML layout(s), 1 Compose file(s), and 1 uni-app pages.json; 0 missing inset consumers.
+PASSED  IG3xx Display Cutout Compliance & Contract v5 Bridge - Cutout mode compliant for targetSdk=36; Contract v5 seed ready (4 target node(s)).
+Report: artifacts\ig-pass\report.html
+[observed exit code: 0, elapsed: 692ms]
+
+$ node workflow/insets-gate.mjs scan examples/insets-gate/broken-app --output artifacts/ig-fail --emit-contract artifacts/ig-fail-contract-v5.json
+[insets-gate v0.6.0] FAIL — broken-app (targetSdk=36, findings=11/11, failOn=low, files=8, modelCalls=0, redactions=0)
+FAILED  IG1xx Android 16 Dead-Switch & Manifest/Theme Gate - Detected 5 Android 16 dead-switch / manifest / activity opt-in finding(s).
+FAILED  IG2xx XML / Compose / uni-app WindowInsets & safeArea Gate - Detected 5 missing WindowInsets / safeArea consumer finding(s) (XML=2, Compose=2, uni-app=1).
+FAILED  IG3xx Display Cutout Compliance & Contract v5 Bridge - Detected 1 display cutout compliance finding(s); Contract v5 seed ready (5 target node(s)).
+  - [IG101] [HIGH] app/src/main/res/values/themes.xml:5 — Dead-switch android:windowOptOutEdgeToEdgeEnforcement="true" detected (targetSdk=36): deprecated in API 35 and silently ignored on Android 16 (API 36), causing unpadded system-bar collisions.
+  - [IG102] [MEDIUM] app/src/main/AndroidManifest.xml:7 — Activity ".MainActivity" uses legacy android:windowSoftInputMode="adjustResize" without WindowInsetsCompat.Type.ime() or Compose imePadding() handling.
+  - [IG102] [MEDIUM] app/src/main/java/com/example/checkout/edge/MainActivity.kt:22 — Deprecated legacy flag "SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN" detected; replace with enableEdgeToEdge() / WindowCompat.setDecorFitsSystemWindows(window, false) and WindowInsetsCompat.
+  - [IG103] [MEDIUM] app/src/main/res/layout/activity_checkout.xml:8 — Layout "app/src/main/res/layout/activity_checkout.xml" sets android:fitsSystemWindows="false" without a corresponding setOnApplyWindowInsetsListener / WindowInsetsCompat handler.
+  - [IG103] [MEDIUM] app/src/main/java/com/example/checkout/edge/MainActivity.kt:18 — Launcher Activity "MainActivity" (targetSdk=36) does not call enableEdgeToEdge() or WindowCompat.setDecorFitsSystemWindows(window, false).
+  - [IG201] [HIGH] app/src/main/res/layout/activity_checkout.xml:10 — Top edge XML view <MaterialToolbar> (@+id/toolbar_checkout) in "app/src/main/res/layout/activity_checkout.xml" lacks fitsSystemWindows="true" and has no setOnApplyWindowInsetsListener / WindowInsetsCompat handler in linked Activity/Fragment.
+  - [IG201] [HIGH] app/src/main/res/layout/activity_checkout.xml:19 — Bottom edge XML view <Button> (@+id/btn_pay_now) in "app/src/main/res/layout/activity_checkout.xml" lacks fitsSystemWindows="true" and has no setOnApplyWindowInsetsListener / WindowInsetsCompat handler in linked Activity/Fragment.
+  - [IG202] [HIGH] app/src/main/java/com/example/checkout/edge/MainActivity.kt:31 — Scaffold content lambda explicitly discards PaddingValues using "_ ->"; content will render under Android 16 system status/navigation bars.
+  - [IG202] [HIGH] app/src/main/java/com/example/checkout/edge/MainActivity.kt:45 — Fullscreen Compose Box(Modifier.fillMaxSize()) in "app/src/main/java/com/example/checkout/edge/MainActivity.kt" has no windowInsetsPadding / safeDrawingPadding / statusBarsPadding / navigationBarsPadding / imePadding modifier.
+  - [IG203] [HIGH] pages/checkout/checkout.vue:1 — uni-app custom navigation page "pages/checkout/checkout" ("navigationStyle": "custom" at pages.json:4) does not reference statusBarHeight, safeAreaInsets, uni.getWindowInfo, uni.getSystemInfoSync, or CSS env(safe-area-inset-top/bottom).
+  - [IG301] [MEDIUM] app/src/main/res/values/themes.xml:6 — Theme sets android:windowLayoutInDisplayCutoutMode="never" under targetSdk=36; Android 15/16 edge-to-edge requires "shortEdges" or "always" for non-floating windows.
+Report: artifacts\ig-fail\report.html
+Contract v5 Seed: artifacts/ig-fail-contract-v5.json
+[observed exit code: 1, elapsed: 368ms]
+
+$ node --input-type=module -e "import fs from 'node:fs'; import { validateContractV5 } from './workflow/tracefreeze-android.mjs'; const r = JSON.parse(fs.readFileSync('artifacts/ig-fail/report.json', 'utf8')); const h = fs.readFileSync('artifacts/ig-fail/report.html', 'utf8'); const c = validateContractV5(JSON.parse(fs.readFileSync('artifacts/ig-fail-contract-v5.json', 'utf8'))); console.log(JSON.stringify({ verdict: r.verdict, targetSdk: r.project.targetSdk, modelCalls: r.modelCalls, ruleCodes: [...new Set(r.allFindings.map(f => f.code))].join(', '), contractV5Valid: c.version === 5, seededNodes: c.accessibility.requiredNodes.map(n => n.id), safeAreaTopBottomPx: c.safeArea.top + '/' + c.safeArea.bottom, imeEnabled: Boolean(c.imeBounds), minTouchTargetDp: c.geometry.minTouchTargetDp, cspScriptNone: /script-src 'none'/.test(h), scriptTags: (h.match(/<script/gi) || []).length, inlineSvg: /<svg /.test(h) }, null, 2))"
+{
+  "verdict": "FAIL",
+  "targetSdk": 36,
+  "modelCalls": 0,
+  "ruleCodes": "IG101, IG102, IG103, IG201, IG202, IG203, IG301",
+  "contractV5Valid": true,
+  "seededNodes": [
+    "xml-toolbar_checkout",
+    "xml-btn_pay_now",
+    "compose-btn_compose_submit",
+    "compose-promo_overlay_cta",
+    "uniapp-checkout"
+  ],
+  "safeAreaTopBottomPx": "112/126",
+  "imeEnabled": true,
+  "minTouchTargetDp": 48,
+  "cspScriptNone": true,
+  "scriptTags": 0,
+  "inlineSvg": true
+}
+[observed exit code: 0, elapsed: 151ms]
