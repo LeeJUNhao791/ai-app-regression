@@ -1,0 +1,10 @@
+{
+  "pages": [
+    {
+      "path": "pages/checkout/checkout",
+      "style": {
+        "navigationBarTitleText": "Secure Checkout"
+      }
+    }
+  ]
+}

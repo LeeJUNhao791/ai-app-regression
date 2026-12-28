@@ -149,5 +149,50 @@
         "elapsedMs": 151
       }
     ]
+  },
+  "a11yPrivacyGateDemo": {
+    "id": "a11y-privacy-gate-demo",
+    "recordedOn": "2026-12-28",
+    "capture": "Terminal transcript rendering from actual offline CLI executions (not a screen recording); fixed 5s/slide presentation; no audio",
+    "screenRecording": false,
+    "media": {
+      "path": "a11y-privacy-gate-demo.gif",
+      "bytes": 191209,
+      "sha256": "64861a71f274eec90b9f9f195f1a807f705c4287cdee03025c0ebfa7c05048eb",
+      "durationSeconds": 15,
+      "width": 1200,
+      "height": 680,
+      "frames": 3,
+      "frameDurationsMs": [
+        5000,
+        5000,
+        5000
+      ]
+    },
+    "transcript": {
+      "path": "a11y-privacy-gate-demo-transcript.txt",
+      "bytes": 7874,
+      "sha256": "ee56cf00b765f47463f9f98e38caba873d48e0565fdd15175e5b1ce755031786"
+    },
+    "client": "a11y-privacy-gate v0.7.0 CLI (workflow/a11y-privacy-gate.mjs; Node.js 22 built-ins only; zero Appium/npm/LLM/network runtime deps)",
+    "scope": "Synthetic offline Android/Compose/uni-app checkout fixtures in examples/a11y-privacy/ (passing hardened-checkout vs failing leaky-checkout detecting AP101-AP102 static gaps, AP201-AP202 XML PII/unmasked inputs, and AP301 MCP trace leaks, plus layout-preserving --scrub-dump round-trip verification); modelCalls 0; llmTokens 0; externalNetworkCalls 0; strictly read-only inputs.",
+    "stdoutDisplayPolicy": "Verbatim CLI output from an isolated local copy of workflow/ and examples/a11y-privacy/; relative --output and --scrub-dump paths ensure zero host user paths appear and zero raw synthetic PII/tokens appear unredacted.",
+    "commands": [
+      {
+        "command": "node workflow/a11y-privacy-gate.mjs verify --project examples/a11y-privacy/hardened-checkout --dump examples/a11y-privacy/hardened-checkout/dump-hardened.xml --trace examples/a11y-privacy/hardened-checkout/trace-hardened.jsonl --output artifacts/ap-pass",
+        "exitCode": 0,
+        "elapsedMs": 583
+      },
+      {
+        "command": "node workflow/a11y-privacy-gate.mjs verify --project examples/a11y-privacy/leaky-checkout --dump examples/a11y-privacy/leaky-checkout/dump-leaky.xml --trace examples/a11y-privacy/leaky-checkout/trace-leaky.jsonl --output artifacts/ap-fail --scrub-dump artifacts/ap-scrubbed.xml",
+        "exitCode": 1,
+        "elapsedMs": 440
+      },
+      {
+        "command": "node --input-type=module -e \"import fs from 'node:fs'; import { verifyA11yPrivacy } from './workflow/a11y-privacy-gate.mjs'; import { parseUiAutomatorXml } from './workflow/tracefreeze-android.mjs'; const r = JSON.parse(fs.readFileSync('artifacts/ap-fail/report.json', 'utf8')); const h = fs.readFileSync('artifacts/ap-fail/report.html', 'utf8'); const s = fs.readFileSync('artifacts/ap-scrubbed.xml', 'utf8'); const rt = verifyA11yPrivacy({ dumpPath: 'artifacts/ap-scrubbed.xml' }).report; const v5 = parseUiAutomatorXml(s, 'scrubbed'); const rawLeaked = /buyer\\.demo@checkout\\.invalid|4111-1111-1111-1111|ghp_syntheticPrivacyToken000000/.test(JSON.stringify(r) + h + s); console.log(JSON.stringify({ verdict: r.verdict, modelCalls: r.modelCalls, ruleCodes: [...new Set(r.allFindings.map(f => f.code))].join(', '), ap1: r.suites.ap1xx.findingCount, ap2: r.suites.ap2xx.findingCount, ap3: r.suites.ap3xx.findingCount, scrubbedRoundTripVerdict: rt.verdict, scrubbedV5NodesPreserved: v5.nodes.length, rawPiiLeakedInOutputs: rawLeaked, cspScriptNone: /script-src 'none'/.test(h), scriptTags: (h.match(/<script/gi) || []).length, inlineSvgHeatmap: /<svg /.test(h) }, null, 2))\"",
+        "exitCode": 0,
+        "elapsedMs": 213
+      }
+    ]
   }
 }

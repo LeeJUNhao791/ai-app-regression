@@ -12,9 +12,38 @@
 
 在本机用 Chromium 提交图书馆场地预约。测试脚本根据页面显示的回执编号独立查询 API，核对预约状态、分馆和场地类型。[运行图书馆场地预约示例](docs/getting-started.zh-CN.md#图书馆场地预约示例)。
 
-TraceFreeze 支持图书馆预约（契约 v1）、设备归还（契约 v2）、用户配置本地 Web/API 路径和字段映射（契约 v3）、100% 离线确定性的 **无障碍树语义 Diff、2D 布局几何门禁与 MCP-VCR 工具调用轨迹对齐** 验证器（**契约 v4**）、零 Appium、零 LLM 的 **TraceFreeze Mobile** 离线 Android/uni-app 门禁（**契约 v5**），以及严格只读、零依赖的 **`insets-gate`**（`workflow/insets-gate.mjs`）**Android 16（API 36）强制 Edge-to-Edge 与 `uni-app` 构建前静态门禁**（可直接导出 TraceFreeze Mobile v5 契约种子，仅依赖 Node.js 22 内置模块）。所有上述模式均不调用模型。静态扫描（`insets-gate`）和离线 `uiautomator` XML + `logcat` 校验（TraceFreeze Mobile v5）无需连接真机；真机执行仍需连接 Android 手机或模拟器。详见 [契约和限制](docs/tracefreeze.md)、[insets-gate 文档](docs/insets-gate.md)、[TraceFreeze Mobile v5 文档](docs/tracefreeze-android.md) 和[配置自己的本地流程](docs/tracefreeze-portable.zh-CN.md#自己的本地流程契约-v3)。
+TraceFreeze 支持图书馆预约（契约 v1）、设备归还（契约 v2）、用户配置本地 Web/API 路径和字段映射（契约 v3）、100% 离线确定性的 **无障碍树语义 Diff、2D 布局几何门禁与 MCP-VCR 工具调用轨迹对齐** 验证器（**契约 v4**）、零 Appium、零 LLM 的 **TraceFreeze Mobile** 离线 Android/uni-app 门禁（**契约 v5**）、严格只读零依赖的 **`insets-gate`**（`workflow/insets-gate.mjs`）**Android 16（API 36）强制 Edge-to-Edge 与 `uni-app` 构建前静态门禁**（可直接导出 TraceFreeze Mobile v5 契约种子），以及全新的 **`a11y-privacy-gate`**（`workflow/a11y-privacy-gate.mjs`）**Android 与 `uni-app` 移动端 AI Agent 无障碍树 PII 隐私与防泄漏门禁**（支持保布局 `--scrub-dump` 脱敏，全部仅依赖 Node.js 22 内置模块）。所有上述模式均不调用模型。静态扫描（`a11y-privacy-gate`、`insets-gate`）和离线 `uiautomator` XML + `logcat` + `mcp-vcr` 校验无需连接真机；真机执行仍需连接 Android 手机或模拟器。详见 [契约和限制](docs/tracefreeze.md)、[a11y-privacy-gate 文档](docs/a11y-privacy-gate.md)、[insets-gate 文档](docs/insets-gate.md)、[TraceFreeze Mobile v5 文档](docs/tracefreeze-android.md) 和[配置自己的本地流程](docs/tracefreeze-portable.zh-CN.md#自己的本地流程契约-v3)。
 
-**无需模型密钥即可开始：**`insets-gate`、TraceFreeze Mobile v5 与契约 v4 仅需 Node.js 22+ 即可离线运行（无需 Appium、Playwright、Python、Docker 或真机）；如需运行 v1–v3 浏览器契约，参见[从源码 ZIP 安装 TraceFreeze、冻结回放并复现错误业务结果](docs/tracefreeze-portable.zh-CN.md)。
+**无需模型密钥即可开始：**`a11y-privacy-gate`、`insets-gate`、TraceFreeze Mobile v5 与契约 v4 仅需 Node.js 22+ 即可离线运行（无需 Appium、Playwright、Python、Docker 或真机）；如需运行 v1–v3 浏览器契约，参见[从源码 ZIP 安装 TraceFreeze、冻结回放并复现错误业务结果](docs/tracefreeze-portable.zh-CN.md)。
+
+## `a11y-privacy-gate`（v0.7.0）：15 秒离线 Android 与 `uni-app` 无障碍树 PII 隐私门禁演示（合成样例）
+
+![a11y-privacy-gate 离线合成 Android、Jetpack Compose 与 uni-app 结账样例终端输出渲染：展示通过的 hardened-checkout 与失败的 leaky-checkout 检出 AP101-AP102、AP201-AP202、AP301 MCP 轨迹泄漏，以及保布局脱敏 XML 往返复检通过](docs/assets/a11y-privacy-gate-demo.gif)
+
+`a11y-privacy-gate`（`workflow/a11y-privacy-gate.mjs`）100% 离线确定性执行，对输入严格只读，零新增 npm 依赖、零 Appium、零 LLM 调用（`modelCalls: 0`）、零网络请求，在移动 AI Agent 读取无障碍树与调用 MCP 工具的链路中设立三道隐私门禁：
+
+- **`AP1xx`（构建前源码静态扫描，`--project`）**：拦截缺少 `FLAG_SECURE` / 截屏保护（`WindowManager.LayoutParams.FLAG_SECURE`、`uni.setVisualEffectOnCapture`）的敏感 Android Activity、Compose 页面与 `uni-app` Vue 页面（`AP101`）；拦截 `password`/`pin`/`otp`/`cvv`/`card`/`idNumber`/`ssn` 等敏感输入框缺失掩码（`textPassword`/`numberPassword`/`PasswordVisualTransformation`/`password="true"`）或缺失无障碍隐藏语义（`importantForAccessibility="no"`/`invisibleToUser`/`semantics { password() }`/`aria-hidden="true"`），以及将敏感 PII 变量直接拼入 `contentDescription`/`aria-label`（`AP102`）。
+- **`AP2xx`（运行时 `uiautomator` XML 无障碍树门禁，`--dump`）**：采用纯 JS 安全 XML 解析器（严格拒绝 `<!DOCTYPE`/`<!ENTITY`/XXE/DTD），拦截 `text` 或 `content-desc` 中明文暴露的邮箱、手机号、证件号（SSN / 中国 18 位身份证）、通过 **Luhn 校验**的银行卡号 PAN 及 JWT/Bearer/`sk-*`/`ghp_*`/`AKIA*` 令牌（`AP201`），以及敏感输入节点 `password="false"`（或省略）却暴露未掩码文本（`AP202`）。
+- **`AP3xx`（MCP-VCR 轨迹 PII 外泄交叉核验，`--trace`）**：核验无障碍树中检出的明文 PII / 未掩码密文是否被原样（含卡号去横杠归一化）泄漏到出站 MCP 工具参数、提示词或响应中（`AP301`）。
+
+加上仅新建参数 `--scrub-dump <new.xml>` 可生成**保布局、结构完全一致**的脱敏 `uiautomator` XML（明文 PII 与未掩码敏感文本确定性替换为 `<REDACTED_PII>`，保留全部 `bounds`/`resource-id`/`class`/`clickable` 属性），脱敏后既可通过 `a11y-privacy-gate verify` 复检（退出码 `0`），也可直接交给 TraceFreeze Mobile v5 做布局回归。所有报告（`report.json`、`report.md` 及无脚本 CSP 加固 `script-src 'none'` + 内嵌纯 SVG 屏幕几何隐私热力图的 `report.html`）与终端输出均 100% 脱敏（`<USER_HOME>`、`<REDACTED_PII>`、`<REDACTED_SECRET>`），绝不回显原始 PII 或密钥。
+
+```sh
+node workflow/a11y-privacy-gate.mjs verify --project examples/a11y-privacy/hardened-checkout --dump examples/a11y-privacy/hardened-checkout/dump-hardened.xml --trace examples/a11y-privacy/hardened-checkout/trace-hardened.jsonl --output artifacts/ap-pass
+node workflow/a11y-privacy-gate.mjs verify --project examples/a11y-privacy/leaky-checkout --dump examples/a11y-privacy/leaky-checkout/dump-leaky.xml --trace examples/a11y-privacy/leaky-checkout/trace-leaky.jsonl --output artifacts/ap-fail --scrub-dump artifacts/ap-scrubbed.xml
+node workflow/a11y-privacy-gate.mjs verify --dump artifacts/ap-scrubbed.xml
+```
+
+*如实说明：* 上方 15 秒 GIF 是基于内置离线合成样例（`examples/a11y-privacy/`，仅含合成 `.invalid` 邮箱、Luhn 测试卡号 `4111-1111-1111-1111` 与合成令牌）实际本地执行 CLI 输出渲染的终端回放图（非桌面录屏），不涉及真实 Android 设备、模拟器、Appium 或在线大模型。[完整文档](docs/a11y-privacy-gate.md) · [完整原始 CLI 输出](docs/assets/a11y-privacy-gate-demo-transcript.txt) · [来源与 SHA-256](docs/assets/media-manifest.json)。
+
+## 离线零依赖门禁能力一览
+
+| 模块 | 版本 | 核心场景 | 关键能力 | 文档 |
+| --- | --- | --- | --- | --- |
+| **`a11y-privacy-gate`** | `v0.7.0` | Android / Compose / `uni-app` 隐私防泄漏 | `AP101`–`AP102` 静态检查、`AP201`–`AP202` XML PII/掩码检查、`AP301` MCP 轨迹外泄核验、保布局 `--scrub-dump`、纯 SVG 隐私热力图 | [docs/a11y-privacy-gate.md](docs/a11y-privacy-gate.md) |
+| **`insets-gate`** | `v0.6.0` | Android 16 (API 36) & `uni-app` 构建前门禁 | `IG1xx`–`IG3xx` Edge-to-Edge/刘海屏/Compose/uni-app 静态门禁 + `--emit-contract` 无缝生成 v5 契约 | [docs/insets-gate.md](docs/insets-gate.md) |
+| **TraceFreeze Mobile v5** | `v0.5.0` | 离线 Android & `uni-app` 运行时门禁 | `TF-AND-1xx`–`3xx` 无障碍树语义、安全区/IME 遮挡、48dp 触控、16 KB 对齐/ANR 日志与 MCP 对齐 | [docs/tracefreeze-android.md](docs/tracefreeze-android.md) |
+| **TraceFreeze Contract v4** | `v0.4.0` | 离线 Web 无障碍与布局几何门禁 | DOM 无障碍树语义 Diff、2D 边界框遮挡覆盖率/IoU、MCP-VCR 工具轨迹对齐 | [docs/tracefreeze.md](docs/tracefreeze.md) |
 
 ## `insets-gate`（v0.6.0）：15 秒离线 Android 16 与 `uni-app` 构建前静态门禁演示（合成样例）
 

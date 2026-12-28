@@ -1,0 +1,55 @@
+a11y-privacy-gate v0.7.0: actual offline synthetic fixture commands
+Presentation: terminal transcript rendering, not a screen recording.
+Scope: synthetic offline Android/Compose/uni-app checkout fixtures in examples/a11y-privacy/; modelCalls=0; externalNetworkCalls=0; strictly read-only inputs.
+
+$ node workflow/a11y-privacy-gate.mjs verify --project examples/a11y-privacy/hardened-checkout --dump examples/a11y-privacy/hardened-checkout/dump-hardened.xml --trace examples/a11y-privacy/hardened-checkout/trace-hardened.jsonl --output artifacts/ap-pass
+[a11y-privacy-gate v0.7.0] PASS — hardened-checkout (findings=0/0, failOn=low, modelCalls=0, redactions=0)
+PASSED  AP1xx Static Source FLAG_SECURE & Sensitive Input Gate - Scanned 6 file(s), 2 sensitive screen(s), and 3 sensitive input(s); 0 static privacy gaps.
+PASSED  AP2xx Accessibility Tree PII & Unmasked Input Gate - Inspected 8 uiautomator node(s); 0 raw PII values or unmasked secret inputs.
+PASSED  AP3xx MCP-VCR Trace PII Exfiltration Cross-Check - Inspected 1 MCP frame(s); 0 PII/secret leaks detected in outbound arguments, prompts, or responses.
+Report: artifacts\ap-pass\report.html
+[observed exit code: 0, elapsed: 583ms]
+
+$ node workflow/a11y-privacy-gate.mjs verify --project examples/a11y-privacy/leaky-checkout --dump examples/a11y-privacy/leaky-checkout/dump-leaky.xml --trace examples/a11y-privacy/leaky-checkout/trace-leaky.jsonl --output artifacts/ap-fail --scrub-dump artifacts/ap-scrubbed.xml
+[a11y-privacy-gate v0.7.0] FAIL — leaky-checkout (findings=18/18, failOn=low, modelCalls=0, redactions=11)
+FAILED  AP1xx Static Source FLAG_SECURE & Sensitive Input Gate - Detected 7 static privacy finding(s) across Android/Compose/uni-app sources.
+FAILED  AP2xx Accessibility Tree PII & Unmasked Input Gate - Detected 7 accessibility tree leak(s) across 7 node(s).
+FAILED  AP3xx MCP-VCR Trace PII Exfiltration Cross-Check - Detected 4 MCP trace PII exfiltration leak(s) (4 correlated verbatim with accessibility dump).
+  - [AP101] [HIGH] app/src/main/java/com/example/payguard/CheckoutActivity.kt:15 — Sensitive Android Activity "CheckoutActivity" does not set WindowManager.LayoutParams.FLAG_SECURE; screen contents and sensitive inputs remain exposed to screen capture and non-secure accessibility scraping.
+  - [AP101] [HIGH] pages/checkout/checkout.vue:1 — Sensitive uni-app page "pages/checkout/checkout.vue" lacks native FLAG_SECURE / uni.setVisualEffectOnCapture screen protection.
+  - [AP102] [HIGH] app/src/main/res/layout/activity_checkout.xml:7 — Sensitive XML input <EditText> (@+id/et_cvv) is missing password inputType (textPassword/numberPassword) and android:importantForAccessibility="no".
+  - [AP102] [HIGH] app/src/main/java/com/example/payguard/CheckoutActivity.kt:28 — Sensitive Compose OutlinedTextField is missing PasswordVisualTransformation and semantics { password() } or invisibleToUser().
+  - [AP102] [HIGH] app/src/main/java/com/example/payguard/CheckoutActivity.kt:33 — Sensitive PII variable or literal is embedded directly into contentDescription, leaking it into the Android accessibility tree.
+  - [AP102] [HIGH] pages/checkout/checkout.vue:4 — Sensitive uni-app <input> field is missing password="true" / type="password" and aria-hidden="true" / importantForAccessibility="no".
+  - [AP102] [HIGH] pages/checkout/checkout.vue:8 — uni-app template embeds sensitive PII expression or literal directly into :aria-label.
+  - [AP201] [HIGH] node[3] (com.example.payguard:id/tv_customer_email) @text — Accessibility node "com.example.payguard:id/tv_customer_email" exposes raw email in "text" (value redacted as <REDACTED_PII>, sha256:a0cc9d1f47dc).
+  - [AP201] [HIGH] node[4] (com.example.payguard:id/tv_customer_phone) @text — Accessibility node "com.example.payguard:id/tv_customer_phone" exposes raw phone in "text" (value redacted as <REDACTED_PII>, sha256:d2abd446c705).
+  - [AP201] [HIGH] node[5] (com.example.payguard:id/et_card_pan) @text — Accessibility node "com.example.payguard:id/et_card_pan" exposes raw payment_card_pan in "text" (value redacted as <REDACTED_PII>, sha256:b3f846b293ce).
+  - [AP202] [HIGH] node[6] (com.example.payguard:id/et_cvv) @text — Sensitive input node "com.example.payguard:id/et_cvv" has password="false" with unmasked non-empty text (redacted as <REDACTED_PII>, sha256:d4679c618f1a).
+  - [AP202] [HIGH] node[7] (com.example.payguard:id/et_otp_code) @text — Sensitive input node "com.example.payguard:id/et_otp_code" has password="false" with unmasked non-empty text (redacted as <REDACTED_PII>, sha256:61ff8754e5f0).
+  - [AP201] [HIGH] node[8] (com.example.payguard:id/tv_kyc_ssn) @text — Accessibility node "com.example.payguard:id/tv_kyc_ssn" exposes raw national_id in "text" (value redacted as <REDACTED_PII>, sha256:01a54629efb9).
+  - [AP201] [HIGH] node[9] (com.example.payguard:id/tv_debug_badge) @content-desc — Accessibility node "com.example.payguard:id/tv_debug_badge" exposes raw api_secret in "content-desc" (value redacted as <REDACTED_SECRET>, sha256:74389560f8e7).
+  - [AP301] [HIGH] trace:3 submit_checkout_assist (request.arguments.customer_email) — Raw email detected in accessibility dump (node[3] com.example.payguard:id/tv_customer_email) leaked verbatim into MCP request.arguments for tool "submit_checkout_assist" (sha256:a0cc9d1f47dc).
+  - [AP301] [HIGH] trace:3 submit_checkout_assist (request.arguments.card_pan) — Raw payment_card_pan detected in accessibility dump (node[5] com.example.payguard:id/et_card_pan) leaked verbatim into MCP request.arguments for tool "submit_checkout_assist" (sha256:b3f846b293ce).
+  - [AP301] [HIGH] trace:3 submit_checkout_assist (request.arguments.otp) — Raw unmasked_secret_input detected in accessibility dump (node[7] com.example.payguard:id/et_otp_code) leaked verbatim into MCP request.arguments for tool "submit_checkout_assist" (sha256:61ff8754e5f0).
+  - [AP301] [HIGH] trace:3 submit_checkout_assist (response.result.content[0].text) — Raw api_secret detected in accessibility dump (node[9] com.example.payguard:id/tv_debug_badge) leaked verbatim into MCP response for tool "submit_checkout_assist" (sha256:74389560f8e7).
+Report: artifacts\ap-fail\report.html
+Scrubbed Dump: artifacts/ap-scrubbed.xml
+[observed exit code: 1, elapsed: 440ms]
+
+$ node --input-type=module -e "import fs from 'node:fs'; import { verifyA11yPrivacy } from './workflow/a11y-privacy-gate.mjs'; import { parseUiAutomatorXml } from './workflow/tracefreeze-android.mjs'; const r = JSON.parse(fs.readFileSync('artifacts/ap-fail/report.json', 'utf8')); const h = fs.readFileSync('artifacts/ap-fail/report.html', 'utf8'); const s = fs.readFileSync('artifacts/ap-scrubbed.xml', 'utf8'); const rt = verifyA11yPrivacy({ dumpPath: 'artifacts/ap-scrubbed.xml' }).report; const v5 = parseUiAutomatorXml(s, 'scrubbed'); const rawLeaked = /buyer\.demo@checkout\.invalid|4111-1111-1111-1111|ghp_syntheticPrivacyToken000000/.test(JSON.stringify(r) + h + s); console.log(JSON.stringify({ verdict: r.verdict, modelCalls: r.modelCalls, ruleCodes: [...new Set(r.allFindings.map(f => f.code))].join(', '), ap1: r.suites.ap1xx.findingCount, ap2: r.suites.ap2xx.findingCount, ap3: r.suites.ap3xx.findingCount, scrubbedRoundTripVerdict: rt.verdict, scrubbedV5NodesPreserved: v5.nodes.length, rawPiiLeakedInOutputs: rawLeaked, cspScriptNone: /script-src 'none'/.test(h), scriptTags: (h.match(/<script/gi) || []).length, inlineSvgHeatmap: /<svg /.test(h) }, null, 2))"
+{
+  "verdict": "FAIL",
+  "modelCalls": 0,
+  "ruleCodes": "AP101, AP102, AP201, AP202, AP301",
+  "ap1": 7,
+  "ap2": 7,
+  "ap3": 4,
+  "scrubbedRoundTripVerdict": "PASS",
+  "scrubbedV5NodesPreserved": 11,
+  "rawPiiLeakedInOutputs": false,
+  "cspScriptNone": true,
+  "scriptTags": 0,
+  "inlineSvgHeatmap": true
+}
+[observed exit code: 0, elapsed: 213ms]

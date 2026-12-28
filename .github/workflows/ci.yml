@@ -45,6 +45,16 @@ jobs:
           assert.equal(validated.version, 5);
           assert.ok(validated.accessibility.requiredNodes.length >= 4);
           NODE
+      - name: Verify a11y-privacy-gate static/dump/trace privacy gate and scrub round-trip
+        shell: bash
+        run: |
+          node --test tests/a11y-privacy-gate.test.mjs
+          node workflow/a11y-privacy-gate.mjs verify --project examples/a11y-privacy/hardened-checkout --dump examples/a11y-privacy/hardened-checkout/dump-hardened.xml --trace examples/a11y-privacy/hardened-checkout/trace-hardened.jsonl --output artifacts/a11y-privacy-pass
+          if node workflow/a11y-privacy-gate.mjs verify --project examples/a11y-privacy/leaky-checkout --dump examples/a11y-privacy/leaky-checkout/dump-leaky.xml --trace examples/a11y-privacy/leaky-checkout/trace-leaky.jsonl --output artifacts/a11y-privacy-fail --scrub-dump artifacts/a11y-privacy-scrubbed.xml; then
+            echo 'Expected leaky-checkout fixture to fail a11y-privacy-gate.'
+            exit 1
+          fi
+          node workflow/a11y-privacy-gate.mjs verify --dump artifacts/a11y-privacy-scrubbed.xml
       - run: python -B -m unittest discover -s tests -p 'test_*.py' -v
       - name: Run model-only evaluation before installing Chromium
         run: node workflow/run.mjs --model-only --fixtures fixtures/custom-tickets.example.json --output artifacts/model-only
